@@ -13,6 +13,22 @@ __pycache__/
 # Calibration files in Data/Sites/<site>/<cam>/ itself are tracked normally.
 Data/Sites/*/*/detections/
 Data/Sites/*/*/checks/
+Data/Sites/*/*/features/
+Data/Sites/*/*/review/
+
+# Reference frames and check images from own footage show identifiable people: keep them local
+Data/Sites/*/*/reference_frame*.png
+Data/Sites/*/*/homography/reference_frame*.png
+Data/Sites/*/*/homography/picked_points.jpg
+Data/Sites/*/*/homography/build_frame.jpg
+Data/Sites/*/*/homography/scene.png
+Data/Sites/*/*/homography/field_sheet.pdf
+Data/Sites/**/field_sheet.pdf
+
+# Final behavior results (regenerable); keep the folders and their notes
+Naming_Behaviors/Outputs/*/*
+!Naming_Behaviors/Outputs/*/NOTES.md
+!Naming_Behaviors/Outputs/*/.gitkeep
 
 # Test notebooks' own output folders
 Test/*/Outputs/

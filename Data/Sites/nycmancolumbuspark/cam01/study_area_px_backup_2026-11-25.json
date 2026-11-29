@@ -1,0 +1,36 @@
+{
+ "camera_position_id": "cam01",
+ "frame": "reference_frame_raw.png",
+ "frame_size": [
+  2704,
+  1520
+ ],
+ "pixel_space": "raw frame as recorded (not undistorted); same pixels as the detections",
+ "polygon": [
+  [
+   59,
+   282
+  ],
+  [
+   1682,
+   216
+  ],
+  [
+   2697,
+   510
+  ],
+  [
+   2686,
+   1498
+  ],
+  [
+   18,
+   1495
+  ],
+  [
+   9,
+   333
+  ]
+ ],
+ "date": "2026-11-24"
+}

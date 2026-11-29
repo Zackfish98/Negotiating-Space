@@ -1,0 +1,22 @@
+name,unit,scale,source,status,definition,first_used_by,added
+speed_median,m/s,track,homography,planned,"Median ground speed of the foot point over moving frames (stops excluded) inside the study area; 0.0 when the track has positions but no moving frames, NaN only when positions are missing; moving = speed >= 0.2 m/s outside stops, slower frames too short to be a stop are left out (changed 2026-11-15, approved by Zach)",traveling_through,2026-11-11
+speed_cv,ratio,track,homography,planned,Standard deviation divided by mean of moving-frame speed; how steady the pace is,traveling_through,2026-11-11
+path_straightness,ratio 0-1,track,homography,planned,"Straight-line distance first to last point divided by path length walked, inside the study area",traveling_through,2026-11-11
+stop_count,count,track,homography,planned,Number of stops; a stop is speed < 0.2 m/s for at least 2 s,traveling_through,2026-11-11
+stationary_time_max,s,track,homography,planned,Duration of the longest stop (speed < 0.2 m/s for at least 2 s),traveling_through,2026-11-11
+enters_site,bool,track,homography,planned,First observed point lies within 1.5 m of the study-area boundary,traveling_through,2026-11-11
+exits_site,bool,track,homography,planned,Last observed point lies within 1.5 m of the study-area boundary,traveling_through,2026-11-11
+hip_angle_median,degrees,track,pose,planned,"Median shoulder-hip-knee angle (mean of left and right, confident keypoints only); ~180 = upright",traveling_through,2026-11-11
+torso_heading_alignment,degrees,track,pose+homography,planned,Median angle between torso facing (shoulder and hip lines; left/right keypoint order gives front vs back) and direction of travel; head direction ignored,traveling_through,2026-11-11
+route_similarity,ratio 0-1,track,track+route_clusters,planned,Similarity of the path to the nearest reviewed Traveling_Through route cluster,traveling_through,2026-11-11
+hip_angle_window,degrees,window,pose,planned,"Median shoulder-hip-knee angle in the window (mean of left and right, confident keypoints only); ~180 = upright",sitting,2026-11-15
+episode_displacement,m,episode,pose+homography,planned,"Max distance from the episode's start position, measured from the body (hip midpoint projected to ground), not the box bottom",sitting,2026-11-15
+posture_duration,s,episode,derived,planned,"Length of a continuous episode meeting the behavior's required conditions; recorded as output, no cap",sitting,2026-11-15
+folded_leg_count,count,window,pose,planned,Number of legs (0-2) whose median hip-knee-ankle angle is under 130 degrees,sitting,2026-11-15
+posture_hold_ratio,ratio 0-1,episode,pose,planned,Share of episode frames meeting the behavior's hip-angle condition,sitting,2026-11-15
+height_ratio_to_standing,ratio,window,pose+homography,planned,"Current skeleton height divided by the person's own earlier standing height, corrected for distance to camera",sitting,2026-11-15
+seat_context,category,episode,objects+site_surfaces,planned,What is under the person: furniture / improvised / ground / none / unknown,sitting,2026-11-15
+initial_cue,category,track,manual,planned,Behavior label Zach gives a track in the first frame; reusable by any behavior,sitting,2026-11-15
+mobility_device,category,track,objects,planned,Device attached to the person: none / wheelchair / bicycle / scooter,sitting,2026-11-15
+support_contact,category,window,pose+objects+site_surfaces,planned,Whether the person rests weight on something: none / object / surface,standing,2026-11-15
+dwell_radius,m,segment,homography,planned,How far a person roams from their own central point over a longer span; the 'in one place' cue for higher behaviors (e.g. Gathering),standing,2026-11-15

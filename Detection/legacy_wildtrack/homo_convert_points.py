@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]  # Negotiating-Space/
 sys.path.insert(0, str(ROOT))
 from project_config import load_config
 
-cfg = load_config()
+cfg = load_config("wildtrack", "C1")  # WILDTRACK test dataset
 kml_path = cfg["calib_dir"] / "GogEarth_points.kml"
 ns = {"k": "http://www.opengis.net/kml/2.2"}
 to_site = Transformer.from_crs(

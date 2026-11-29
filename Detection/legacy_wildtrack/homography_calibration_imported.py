@@ -19,7 +19,7 @@ BUFFER_M = 4.0
 GRID_STEP = 1.0
 
 # ---------- paths ----------
-cfg = load_config()
+cfg = load_config("wildtrack", "C1")  # WILDTRACK test dataset
 cam = cfg["camera"]  # camera id, e.g. C1
 calib_dir = cfg["calib_dir"]  # calibration artifacts (H, study area)
 out_dir = cfg["detections_dir"]  # detection-derived data (Data/Sites/<site>/<cam>/detections)

@@ -1,7 +1,14 @@
-ultralytics
-pyyaml
+# Python packages for Negotiating-Space (pip install -r pyenv_requirements.txt)
+# System tool (not pip): ffmpeg, which provides ffprobe for 1.0 ingest  ->  brew install ffmpeg
+ultralytics        # YOLOv8-pose detector (pulls in torch)
+opencv-python      # video reading, drawing, undistortion
+numpy
+scipy
 pandas
 matplotlib
-ipykernel
-pyproj
-shapely
+shapely            # study areas, plan geometry
+pyproj             # coordinate systems (legacy WILDTRACK georeferencing)
+pyyaml             # paths.yaml, field_measurements.yaml
+motmetrics         # tracking scores (capture-settings test, WILDTRACK)
+boxmot             # appearance trackers compared in the capture-settings test notebook only
+ipykernel          # running the test notebooks

@@ -1,0 +1,79 @@
+FIELD GEOMETRY (laser only)
+  ! B3: height 0.45 m is assumed, not measured
+  ! laser_offset_m not recorded: slant distances assumed to start at ground level
+  Clusters (linked by ground distances): A: A1, A2, A3; B: B1, B2, B3
+
+  Each cluster on its own:
+    A: camera height 3.04 m  (±1 cm noise: 2.83–3.24 m, 95% range 0.30 m)  spare measurements: 0
+      (no spare measurements: every reading fits exactly, so a bad one cannot show up here)
+    B: camera height 0.95 m  (±1 cm noise: 0.26–1.31 m, 95% range 0.97 m)  spare measurements: 0
+      (no spare measurements: every reading fits exactly, so a bad one cannot show up here)
+
+  One shared camera height: 1.61 m  (95% range 0.24 m, spare measurements: 1)
+
+  Miss per measurement (predicted - measured, cm):
+    measurement            measured   miss@joint  miss@h=3.04  miss@h=0.95
+    ground A1-A2             4.765       -1.2        +0.0        -1.5
+    ground A2-A3             2.418       -4.1        +0.0        -5.2
+    ground A1-A3             5.113       +1.5        +0.0        +1.8
+    ground B1-B2             6.592       +2.0       +10.2        -0.0
+    ground B2-B3             2.193       +0.0        -0.6        -0.0
+    ground B1-B3             5.217       -0.2        +4.4        +0.0
+    slant  A1-camera         8.698       -0.7        +0.0        -0.9
+    slant  A2-camera         9.037       +4.5        +0.0        +5.5
+    slant  A3-camera         6.907       -3.9        +0.0        -4.8
+    slant  B1-camera         6.062       +1.9       +16.6        +0.0
+    slant  B2-camera        12.598       -2.0       -10.1        +0.0
+    slant  B3-camera        10.992       +0.2        -4.9        +0.0
+  Largest miss at the shared height: slant A2-camera (+4.5 cm)
+
+  Point positions under ±1 cm noise (95th-percentile movement, m): A1 0.03, A2 0.03, A3 0.03, B1 0.03, B2 0.15, B3 0.12
+  FLAG: cluster A alone: camera height poorly determined (95% range 0.30 m)
+  FLAG: cluster B alone: camera height poorly determined (95% range 0.97 m)
+
+WITH PICKED PIXELS (6 points, lens: gopro_hero5black_2p7k169_wide_60fps)
+  !! PROVISIONAL: clusters A, B were joined through the picked pixels, not through measured distances.
+     cluster B rotation around the camera: 59.8° (95% range under noise 0.8°), mirrored: False
+  Camera height: 1.84 m (95% range 0.17 m)
+  (frame mirrored so it is right-handed with z up, decided by the lens + H)
+  Camera implied by lens + H: height 3.93 m, 4.60 m from the laser camera position (axis ratio 1.555, angle 121.3°; 1.000 / 90° = perfect)
+  Miss per measurement in this solve (cm): A1-A2 -0.1, A2-A3 -3.4, A1-A3 -1.7, B1-B2 +7.4, B2-B3 -4.1, B1-B3 -6.5, A1-cam +3.0, A2-cam +1.9, A3-cam -7.9, B1-cam +3.8, B2-cam -3.7, B3-cam +3.9
+
+  point   pixel miss   pixel->ground miss   held-out error
+  A1         16.9 px        0.337 m       1.96 m
+  A2         14.2 px        0.331 m       0.63 m
+  A3         29.6 px        0.493 m       0.74 m
+  B1         14.1 px        0.202 m       1.43 m
+  B2          7.8 px        0.180 m       2.14 m
+  B3         11.2 px        0.230 m       0.87 m
+  Held-out (leave one out, re-solving the cluster rotation): RMS 1.43 m, max 2.14 m
+
+  Measured ground distances reproduced through H:
+    A1-A2: measured 4.765 m, through H 4.693 m (-7.2 cm)
+    A2-A3: measured 2.418 m, through H 2.526 m (+10.8 cm)
+    A1-A3: measured 5.113 m, through H 5.319 m (+20.6 cm)
+    B1-B2: measured 6.592 m, through H 6.641 m (+4.9 cm)
+    B2-B3: measured 2.146 m, through H 2.018 m (-12.9 cm)
+    B1-B3: measured 5.198 m, through H 5.143 m (-5.4 cm)
+
+  Noise test (uniform ±1 cm on laser readings and ±2 px on picks, 200 runs):
+    point movement (95th pct, m): A1 0.00, A2 0.01, A3 0.01, B1 0.04, B2 0.10, B3 0.08
+    mapped ground position of test pixels moves: median 0.17 m, worst 0.36 m (95th pct)
+  FLAG: laser only: cluster A alone: camera height poorly determined (95% range 0.30 m)
+  FLAG: laser only: cluster B alone: camera height poorly determined (95% range 0.97 m)
+  FLAG: mapped ground positions move up to 0.36 m under noise
+
+  Lens candidates (same picks and ground positions; a good lens puts the camera at the laser height):
+    profile                                              fx    H rms   implied h   xy off   axis ratio/angle
+    gopro_hero5black_2p7k169_wide_60fps (used)           1236  0.295     4.30 m   4.83 m   1.565 / 124.8°
+    p1: (unlabelled) by Dylan                            1241  0.289     4.32 m   4.83 m   1.573 / 124.9°
+    p2: (unlabelled) by 李卓钦                              1226  0.291     4.31 m   4.89 m   1.583 / 125.2°
+    p3: (unlabelled) by 杨珂                               1244  0.275     4.38 m   4.85 m   1.570 / 125.3°
+    p5: (unlabelled) by 李卓钦                              1193  0.289     4.26 m   5.05 m   1.582 / 125.8°
+    p6: (unlabelled) by Kuroz_FPV                        1467  0.259     4.68 m   4.09 m   1.450 / 121.8°
+
+STATUS: PROVISIONAL because:
+  - clusters A, B share no ground distance: their rotation around the camera was solved from the picked pixels together with H
+  - lens profile is a published one from another camera of the same model
+  - camera height not measured
+  - assumed point heights: B3

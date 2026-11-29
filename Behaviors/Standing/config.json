@@ -1,0 +1,9 @@
+{
+  "name": "standing",
+  "type": "rule",
+  "status": "draft",
+  "perception": ["detection", "tracking", "pose", "homography", "objects"],
+  "features_needed": ["hip_angle_window", "episode_displacement", "posture_duration", "folded_leg_count", "posture_hold_ratio", "height_ratio_to_standing", "initial_cue", "support_contact", "mobility_device"],
+  "builds_on": [],
+  "outputs": {"simplified": "rules.json", "neural": null}
+}

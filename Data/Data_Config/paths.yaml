@@ -1,4 +1,4 @@
-archive_root: ""                                   # master SSD (set when Zach has it)
-working_root: "/Volumes/Backup Drive/GSAPP Flash"  # portable working copies
-site: "wildtrack"                                  # which Data/Sites/<site>/ to use
-camera: "C1"                                       # which camera position
+archive_root: ""                                                    # master SSD (set when Zach has it)
+working_root: "/Volumes/Backup Drive/GSAPP Flash"                   # the drive; site.json dataset paths are relative to this
+footage_root: "/Volumes/Backup Drive/GSAPP Flash/AffordanceVideos"  # portable working copies
+# Which site and camera a script works on is set in that script's SETTINGS block, not here.

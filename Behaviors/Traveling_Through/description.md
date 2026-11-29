@@ -1,7 +1,7 @@
 # Traveling Through
 
-> Enters and exits the site. Consistent movement through the site at a speed of about 1.0 m/s. Few or no stationary periods. Source: Salazar-Miranda (NBER w33185), Yale study of movement.
+> A person who enters and exits the site with little to no stopping. An individual assessment: consistent movement through the site at a steady pace and a fairly direct path.
 
-- Version 0 · not yet deliberated · type: rule
-- Starting notes only. The rule (`rules.json`) and the full profile (Obsidian `BP) Traveling Through`)
-  are created by the Describing Behavior skill.
+- Version 1 · draft · type: rule
+- Rule: [rules.json](rules.json)
+- Full profile (meaning, reasoning, log): Obsidian `BP) Traveling Through`

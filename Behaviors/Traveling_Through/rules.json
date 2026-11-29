@@ -1,0 +1,63 @@
+{
+  "behavior": "traveling_through",
+  "version": 1,
+  "status": "draft",
+  "created": "2026-11-11",
+  "updated": "2026-11-11",
+  "profile": "Obsidian Vault/BP) Traveling Through.md",
+  "scope": "individual",
+  "window_s": null,
+  "window_note": "whole track inside the study area",
+  "min_track_s": 4,
+  "stop_definition": {"speed_below": 0.2, "min_duration_s": 2, "threshold_source": "deliberated", "threshold_note": "starting value; to be annotated"},
+  "conditions": [
+    {"feature": "speed_median", "op": "between", "value": [0.5, 1.9], "tolerance": 0.1, "role": "required",
+     "basis": {"type": "words", "text": "average walking pace; significantly slower but still moving consistently counts"},
+     "threshold_source": "deliberated", "threshold_note": "usual outdoor pace ~1.31 m/s, slow ~0.82 (Murtagh 2021); top just under ~2.0 m/s walk-run transition"},
+    {"feature": "speed_cv", "op": "<", "value": 0.35, "tolerance": 0.1, "role": "supporting",
+     "basis": {"type": "words", "text": "consistent movement through site"},
+     "threshold_source": "deliberated", "threshold_note": "placeholder, to calibrate"},
+    {"feature": "path_straightness", "op": ">", "value": 0.8, "tolerance": 0.05, "role": "supporting",
+     "basis": {"type": "words", "text": "directness of path"},
+     "threshold_source": "deliberated", "threshold_note": "curve around obstacle ~0.9, wander ~0.6; low-fps jitter lowers values"},
+    {"feature": "stop_count", "op": "<=", "value": 1, "tolerance": 0, "role": "supporting",
+     "basis": {"type": "words", "text": "little to no stopping"},
+     "threshold_source": "deliberated"},
+    {"feature": "enters_site", "op": "==", "value": true, "tolerance": 0, "role": "supporting",
+     "basis": {"type": "words", "text": "enters and exits the site"},
+     "threshold_source": "deliberated", "threshold_note": "missing entry lowers confidence (e.g. tree blocks view)"},
+    {"feature": "exits_site", "op": "==", "value": true, "tolerance": 0, "role": "supporting",
+     "basis": {"type": "words", "text": "enters and exits the site"},
+     "threshold_source": "deliberated"},
+    {"feature": "hip_angle_median", "op": ">", "value": 150, "tolerance": 10, "role": "supporting",
+     "basis": {"type": "words", "text": "no significant bending down or compression of the hips"},
+     "threshold_source": "deliberated", "threshold_note": "coarse stand-in for 25-35 deg peak-swing flexion; 2 fps can't catch peak swing"},
+    {"feature": "torso_heading_alignment", "op": "<", "value": 30, "tolerance": 10, "role": "supporting",
+     "basis": {"type": "observed", "text": "body faces direction of travel (strollers turn toward things); torso over head, which may look at a phone; confirmed by Zach"},
+     "threshold_source": "deliberated"},
+    {"feature": "route_similarity", "op": ">", "value": 0.7, "tolerance": 0.1, "role": "supporting",
+     "basis": {"type": "words", "text": "consistency of routes taken by people identified as Traveling_Through"},
+     "threshold_source": "deliberated", "threshold_note": "clusters from reviewed tracks only; value placeholder"}
+  ],
+  "exclusions": [
+    {"feature": "speed_median", "op": ">", "value": 2.5, "basis": {"type": "words", "text": "becomes Activity-Running as speed increases"}},
+    {"feature": "stationary_time_max", "op": ">", "value": 60, "basis": {"type": "words", "text": "stayed for a considerable length of time"}, "threshold_note": "placeholder; Zach doesn't know yet"}
+  ],
+  "confusions": [
+    {"looks_like": "strolling", "when": "speed_median < 1.0 and (speed_cv >= 0.35 or path_straightness <= 0.8)", "action": "flag"},
+    {"looks_like": "running", "when": "speed_median between 1.8 and 2.5", "action": "flag", "note": "running = speed + body positioning"}
+  ],
+  "flags": [
+    {"name": "slow_pace", "when": "speed_median < 1.0", "note": "one possible contributor to a disability indication"},
+    {"name": "seated_moving", "when": "hip_angle_median < 120 and speed_median >= 0.5", "note": "possible wheelchair; pace unknown"},
+    {"name": "interruption", "when": "stationary_time_max between 10 and 60", "note": "one segment; interruption to be named with another behavior"},
+    {"name": "partial_view", "when": "enters_site == false or exits_site == false"}
+  ],
+  "confidence": {"required_all": true, "supporting_weight": 0.5},
+  "needs_features": ["speed_median", "speed_cv", "path_straightness", "stop_count", "stationary_time_max", "enters_site", "exits_site", "hip_angle_median", "torso_heading_alignment", "route_similarity"],
+  "notes": [
+    "flags is an addition to the base schema: review flags that aren't look-alikes",
+    "bikes/scooters not captured; later via speed + posture",
+    "approach segment before a long stop: relabeling undecided, needs training"
+  ]
+}

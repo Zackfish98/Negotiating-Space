@@ -1,0 +1,12 @@
+{
+  "site": "nycmancolumbuspark",
+  "description": "Columbus Park, Manhattan (NYC). Own footage, GoPro HERO5 Black.",
+  "crs": "local",
+  "dataset_root": "AffordanceVideos/raw_video/nycmancolumbuspark",
+  "cameras": {
+    "cam01": {
+      "lens_profile": "gopro_hero5black_2p7k169_medium_60fps.json",
+      "notes": "Same spot for the whole series. Filmed 2026-11-23. Laser measured 2026-11-24."
+    }
+  }
+}

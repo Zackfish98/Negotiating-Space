@@ -16,7 +16,7 @@ TRACK = True  # link detections across frames into paths (False = raw detections
 TRACKER = "bytetrack.yaml"
 
 # ---------- paths ----------
-cfg = load_config()
+cfg = load_config("wildtrack", "C1")  # WILDTRACK test dataset
 frames_dir = cfg["frames_dir"]
 CAMERA = cfg["camera"]  # e.g. C1, C6
 out_dir = cfg["detections_dir"]  # Data/Sites/<site>/<cam>/detections

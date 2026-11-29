@@ -7,16 +7,20 @@ calibration works, see `Data/README.md`.
 
 | Path | Why |
 |---|---|
-| `project_config.py` | Resolves every path from `paths.yaml` + `site.json` |
-| `Detection/01_detect_Yolo/*.py`, `Detection/02_homography/*.py` | The pipeline code |
-| `Detection/03_features/NOTES.md`, `Naming_Behaviors/NOTES.md` | Notes |
-| `Data/Data_Config/paths.yaml` | Drive, site and camera selection |
-| `Data/Sites/**`: `site.json`, `homo_pick_points.json`, `GogEarth_points.kml`, `H_*_master.npy`, `H_*_first_draft.npy`, `study_area_*.geojson`, `reference_frame.png` | Calibration inputs and results: manual work, small (KB) |
+| `README.md` | The pipeline guide (numbered steps 0.0 to 9.0) |
+| `Detection/processing/TRACKING.md` | Tracking and stitching in depth: rules, settings, the video checks behind the defaults |
+| `project_config.py` | Resolves every path from `paths.yaml` + `site.json`; `load_config(site, camera)`, `load_calibration()`, `clip_path()` |
+| `Detection/ingest/`, `calibration/`, `processing/`, `features/` (`*.py`) | The pipeline code (numbered scripts + unnumbered helpers) |
+| `Detection/legacy_wildtrack/` | WILDTRACK test-dataset scripts (not part of the main flow) |
+| `Naming_Behaviors/7.0_apply_rules.py`, `8.0_run_behaviors.py`, `9.0_flags.py` | Placeholders for steps 7–9 |
+| `Detection/features/NOTES.md`, `Naming_Behaviors/NOTES.md` | Notes |
+| `Data/Data_Config/paths.yaml` | Where the drives are (site and camera are set in each script's SETTINGS) |
+| `Data/Lens_Profiles/` | Lens profiles per device + mode + resolution |
+| `Data/Sites/**`: `site.json`, `calibration_master.json`, `study_area_px.json`, `study_area_ground.geojson`, `obstructions_px.json`, `homography/` (`homo_pick_points.json`, `field_measurements.yaml`, `build_report.txt`, `plan.png`, `archive/`); WILDTRACK: `homo_pick_points.json`, `GogEarth_points.kml`, `H_*_master.npy`, `study_area_*.geojson` | Calibration inputs and results: manual work, small (KB). Reference frames, `picked_points.jpg`, `build_frame.jpg` and `field_sheet.pdf` show people and are ignored |
 | `Data/footage_manifest.csv` | One row per clip |
 | `Data/README.md` | Data and calibration guide |
 | `Behaviors/*/config.json`, `Behaviors/*/description.md`, `Behaviors/Sitting/annotations.csv` | Behavior definitions |
-| `Detection/03_features/features.csv` | Feature registry (grows as behaviors are deliberated) |
-| `Naming_Behaviors/` | Stage placeholders (empty files) |
+| `Detection/features/features.csv` | Feature registry (grows as behaviors are deliberated) |
 | `pyenv_requirements.txt` | Python dependencies |
 | `.gitignore`, `COMMIT_NOTES.md` | These rules |
 
@@ -33,6 +37,8 @@ calibration works, see `Data/README.md`.
 
 ## Decide before committing
 
+- **`Test/capture_settings_test/capture_settings_test.ipynb`.** Cell 18's output is a grid of close-up crops of identifiable people from the Columbus Park footage. Clear that output (or all outputs) before committing. The committed version (HEAD) only has a chart.
+
 - **`Test/explore_results/expore_results.ipynb`.** Already committed at 7.2 MB, almost all embedded output images. Run *Clear All Outputs* and save before committing it again, so later versions stay a few KB.
 - **`.vscode/settings.json`.** Sets your personal conda setup. It's harmless to share, but only useful to you.
 
@@ -42,15 +48,16 @@ calibration works, see `Data/README.md`.
 
 ## Regenerating the outputs
 
-Run from your project environment, with the data drive connected. Choose the camera with `camera` in `paths.yaml`.
+Run from your project environment, with the footage drive connected. Each script's SETTINGS
+block sets `SITE` and `CAMERA`; press Run. See `README.md` for the full flow.
 
-1. `Detection/01_detect_Yolo/01_detect.py` writes `Data/Sites/<site>/<cam>/detections/detections_<cam>_yolov8m-pose.csv` (with `track_id`) and `checks/check_frames_yolov8m-pose/`.
-2. `Detection/02_homography/homography_calibration_imported.py` is the **master** route. It writes:
-   - to `Data/Sites/<site>/<cam>/`: `H_<cam>_master.npy`, `study_area_master.geojson` (4 m buffer)
-   - to `Data/Sites/<site>/<cam>/detections/`: `detections_<cam>_ground_all_master.csv`, `detections_<cam>_study_area_master.csv`/`.geojson`
-   - to `Data/Sites/<site>/<cam>/checks/`: `check_study_area_camera_master.jpg`, `check_study_area_plan_master.png`
-3. Optional: `Detection/02_homography/homography_calibration_manual.py` is the **first_draft** route. It writes the same set with a `_first_draft` suffix (2 m buffer).
+0. `Detection/calibration/3.0_build_homography.py` / `3.1_draw_study_area.py` write `homography/scene.png` (map 1; git-ignored, shows people).
+1. `Detection/processing/4.0_process_footage.py` writes `Data/Sites/<site>/<cam>/detections/<clip_id>_tracks.csv`, `_hue.csv.gz`, `_joins.csv`, `_possible_links.csv` and `_report.txt` (with `REUSE_DETECTIONS = True` it redoes tracking + stitching from the saved detections, no detector), check images in `checks/<clip_id>/`, and marks the clip `tracked` in the manifest.
+2. `Detection/processing/4.1_check_tracks.py` writes `checks/<clip_id>/tracks_report.txt`, `people_plan.png` (map 2) and `tracks_plan.png` (map 3), plus `checks/people_plan_<first>_to_<last>.png`.
+3. `Detection/features/5.0_features.py` writes `features/<clip_id>_features_frames.csv`, `_features_tracks.csv`, `_features_report.txt`, and marks the clip `features_done`.
+4. `Detection/features/5.1_check_features.py` writes `checks/<clip_id>/feature_checks/`.
 
-The two routes use different tags, so they no longer overwrite each other.
+Earlier outputs are moved to an `archive/` folder next to them, not overwritten.
+`Naming_Behaviors/Outputs/` is kept for final outputs only (behavior results).
 
-Each run overwrites the files with the same name. `Naming_Behaviors/Outputs/` is kept for final outputs only (behavior results).
+The WILDTRACK test outputs (`detections_C1_*`, `H_C1_master.npy`, `study_area_master.geojson`) come from the scripts in `Detection/legacy_wildtrack/`.

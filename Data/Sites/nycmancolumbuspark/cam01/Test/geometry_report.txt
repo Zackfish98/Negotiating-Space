@@ -1,0 +1,32 @@
+FIELD GEOMETRY (laser only)
+  ! B3: height 0.45 m is assumed, not measured
+  ! laser_offset_m not recorded: slant distances assumed to start at ground level
+  Clusters (linked by ground distances): A: A1, A2, A3; B: B1, B2, B3
+
+  Each cluster on its own:
+    A: camera height 3.04 m  (±1 cm noise: 2.83–3.24 m, 95% range 0.30 m)  spare measurements: 0
+      (no spare measurements: every reading fits exactly, so a bad one cannot show up here)
+    B: camera height 0.95 m  (±1 cm noise: 0.26–1.31 m, 95% range 0.97 m)  spare measurements: 0
+      (no spare measurements: every reading fits exactly, so a bad one cannot show up here)
+
+  One shared camera height: 1.61 m  (95% range 0.24 m, spare measurements: 1)
+
+  Miss per measurement (predicted - measured, cm):
+    measurement            measured   miss@joint  miss@h=3.04  miss@h=0.95
+    ground A1-A2             4.765       -1.2        +0.0        -1.5
+    ground A2-A3             2.418       -4.1        +0.0        -5.2
+    ground A1-A3             5.113       +1.5        +0.0        +1.8
+    ground B1-B2             6.592       +2.0       +10.2        -0.0
+    ground B2-B3             2.193       +0.0        -0.6        -0.0
+    ground B1-B3             5.217       -0.2        +4.4        +0.0
+    slant  A1-camera         8.698       -0.7        +0.0        -0.9
+    slant  A2-camera         9.037       +4.5        +0.0        +5.5
+    slant  A3-camera         6.907       -3.9        +0.0        -4.8
+    slant  B1-camera         6.062       +1.9       +16.6        +0.0
+    slant  B2-camera        12.598       -2.0       -10.1        +0.0
+    slant  B3-camera        10.992       +0.2        -4.9        +0.0
+  Largest miss at the shared height: slant A2-camera (+4.5 cm)
+
+  Point positions under ±1 cm noise (95th-percentile movement, m): A1 0.03, A2 0.03, A3 0.03, B1 0.03, B2 0.15, B3 0.12
+  FLAG: cluster A alone: camera height poorly determined (95% range 0.30 m)
+  FLAG: cluster B alone: camera height poorly determined (95% range 0.97 m)

@@ -2,7 +2,7 @@
   "site": "wildtrack",
   "description": "WILDTRACK multi-camera dataset, ETH Zurich plaza. Test sample.",
   "crs": "EPSG:32632",
-  "dataset_root": "wildtrack/Wildtrack_dataset_full/Wildtrack_dataset",
+  "dataset_root": "AffordanceVideos/Wildtrack/wildtrack/Wildtrack_dataset_full/Wildtrack_dataset",
   "frames_subdir": "Image_subsets/{camera}",
   "cameras": {
     "C1": {"calib_name": "CVLab1", "view_num": 0},

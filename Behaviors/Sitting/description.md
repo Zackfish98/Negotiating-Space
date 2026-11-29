@@ -1,7 +1,7 @@
 # Sitting
 
-> Hip-to-knee vertical gap small relative to torso length; hip compression below 125°; both visible hips compressed; stationary for several seconds. Object reference: sitting on objects identified as sitting objects. If the other sitting conditions are met but the object isn't identified as a sitting object, flag for review.
+> A stationary position with the hips compressed and the legs folded upwards, held for at least 5 seconds. Stationary is a trait, not a frozen body: gestures happen, and shifting a couple of feet is allowed.
 
-- Version 0 · not yet deliberated · type: learned
-- Starting notes only. The rule (`rules.json`) and the full profile (Obsidian `BP) Sitting`)
-  are created by the Describing Behavior skill.
+- Version 2 · draft · type: rule
+- Rule: [rules.json](rules.json)
+- Full profile (meaning, reasoning, log): Obsidian `BP) Sitting`

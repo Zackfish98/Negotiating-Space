@@ -1,0 +1,75 @@
+{
+ "name": "gopro_hero5black_2p7k169_medium_60fps",
+ "device": "GoPro HERO5 Black",
+ "mode": "Medium, no stabilization (EIS off)",
+ "resolution": [
+  2704,
+  1520
+ ],
+ "model": "opencv_fisheye",
+ "K": [
+  [
+   1466.6615681293265,
+   0.0,
+   1371.240492650063
+  ],
+  [
+   0.0,
+   1467.2203870943374,
+   766.4703321102752
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "D": [
+  0.04365844818427709,
+  0.10189550467202751,
+  -0.2642844020418677,
+  0.23256508973822151
+ ],
+ "undistort_balance": 0.5,
+ "source": {
+  "source_file": "https://github.com/gyroflow/lens_profiles/blob/main/GoPro/GoPro_HERO5%20Black__Medium_2.7k_16by9_2704x1520-59.94fps.json",
+  "calibrated_by": "Kuroz_FPV",
+  "date": "2022-02-09",
+  "rms_px": 0.769,
+  "num_images": 15,
+  "database": "Gyroflow lens_profiles (community, not official GoPro)",
+  "license": "CC0-1.0",
+  "retrieved": "2026-11-24"
+ },
+ "status": "published profile from another HERO5 Black: provisional until a checkerboard calibration of this camera",
+ "why_this_profile": "2026-11-25: fitting the camera to the tape measurements needed a x1.44 focal correction with the Wide profile and none (x1.01) with this Medium profile; held-out error 6.6 cm vs 11.7 cm. The Columbus Park footage was shot in Medium.",
+ "alternatives": {
+  "wide": {
+   "K": [
+    [
+     1236.4686368771156,
+     0.0,
+     1352.7422556298122
+    ],
+    [
+     0.0,
+     1236.5598936989454,
+     762.7502409816914
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "D": [
+    0.05148169571440957,
+    0.030695807648355635,
+    -0.03915127467123436,
+    0.020473091950502193
+   ],
+   "source_file": "https://github.com/gyroflow/lens_profiles/blob/main/GoPro/GoPro_HERO5%20Black_Wide%202.7k%2060fps_NO-EIS_2.7k_16by9_2704x1520-59.94fps.json",
+   "lens_label": "Wide 2.7k 60fps"
+  }
+ }
+}

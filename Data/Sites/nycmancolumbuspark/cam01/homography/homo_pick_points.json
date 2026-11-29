@@ -1,0 +1,168 @@
+{
+ "camera_position_id": "cam01",
+ "clip_id": "nycmancolumbuspark_20261123_cam01_02aa",
+ "time_s": 60.0,
+ "reference_frame": "reference_frame.png",
+ "frame_size": [
+  2704,
+  1520
+ ],
+ "undistorted": true,
+ "lens_profile": "gopro_hero5black_2p7k169_medium_60fps",
+ "new_K": [
+  [
+   1241.3965296230704,
+   0.0,
+   1376.1839259138692
+  ],
+  [
+   0.0,
+   1241.8695193972123,
+   766.9897285550011
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "points": [
+  {
+   "name": "A",
+   "pixel": [
+    1469.57,
+    890.36
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "B",
+   "pixel": [
+    1739.37,
+    815.11
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "C",
+   "pixel": [
+    2329.41,
+    707.57
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "D",
+   "pixel": [
+    2424.68,
+    673.12
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "E",
+   "pixel": [
+    2021.23,
+    614.76
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "F",
+   "pixel": [
+    1669.38,
+    492.7
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "G",
+   "pixel": [
+    1776.78,
+    482.69
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "H",
+   "pixel": [
+    996.09,
+    500.81
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "I",
+   "pixel": [
+    959.65,
+    464.17
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "J",
+   "pixel": [
+    1598.42,
+    1299.71
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "K",
+   "pixel": [
+    1640.3,
+    1294.75
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "L",
+   "pixel": [
+    2202.45,
+    961.53
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "M",
+   "pixel": [
+    2196.18,
+    947.36
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "N",
+   "pixel": [
+    935.83,
+    628.4
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "O",
+   "pixel": [
+    913.78,
+    628.56
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "P",
+   "pixel": [
+    675.16,
+    750.82
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "Q",
+   "pixel": [
+    701.3,
+    750.81
+   ],
+   "use": "fit"
+  }
+ ],
+ "skipped": []
+}

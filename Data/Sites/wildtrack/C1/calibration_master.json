@@ -1,0 +1,73 @@
+{
+ "camera_position_id": "C1",
+ "site": "wildtrack",
+ "version": 1,
+ "date": "2026-11-24",
+ "method": "imported",
+ "status": "master",
+ "status_reasons": [],
+ "H": [
+  [
+   -0.02333183683292319,
+   0.9029823557475031,
+   -1.1990218061946971
+  ],
+  [
+   -0.26286163489577546,
+   10.171592937850265,
+   -13.377646033011027
+  ],
+  [
+   -5.0097694750229567e-08,
+   1.93853116003186e-06,
+   -2.5501989234567275e-06
+  ]
+ ],
+ "H_maps": "pixels at fitted_image_size -> ground meters in EPSG:32632. Use homography_utils.apply_homography.",
+ "fitted_image_size": [
+  1920,
+  1080
+ ],
+ "lens": {
+  "name": "WILDTRACK CVLab1 intrinsic_zero",
+  "mode": "dataset frames, already undistorted",
+  "model": "pinhole",
+  "K": [
+   [
+    1743.4478759765625,
+    0.0,
+    934.5202026367188
+   ],
+   [
+    0.0,
+    1735.1566162109375,
+    444.3987731933594
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "D": null,
+  "new_K": null
+ },
+ "camera_xyz_m": [
+  465806.95233892946,
+  5247062.309051852,
+  2.888999265601526
+ ],
+ "crs": "EPSG:32632",
+ "crs_note": "aligned to UTM with the Google Earth points in homo_pick_points.json (homography_calibration_imported.py)",
+ "check_vs_ground_truth": {
+  "what": "box bottom-centre of WILDTRACK annotations vs their ground-grid position (WILDTRACK frame)",
+  "n": 8731,
+  "median_m": 0.11569070333084308,
+  "p90_m": 0.19207216700465132
+ },
+ "inputs": {
+  "H": "Data/Sites/wildtrack/C1/H_C1_master.npy",
+  "calibration": "CVLab1 (dataset calibrations/)"
+ },
+ "notes": "Wrapper around H_<cam>_master.npy so WILDTRACK and own sites are read the same way."
+}

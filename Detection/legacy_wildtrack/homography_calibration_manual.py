@@ -11,18 +11,21 @@ ROOT = Path(__file__).resolve().parents[2]  # Negotiating-Space/
 sys.path.insert(0, str(ROOT))
 from project_config import load_config
 
+sys.path.insert(0, str(ROOT / "Detection" / "calibration"))
+from homography_utils import fit_homography  # shared with build_homography.py
+
 # ---------- settings ----------
 TAG = "first_draft"  # "first_draft" for WILDTRACK; "master" when this is the field calibration for an own site
 BUFFER_M = 2.0  # study area = point grid + this margin
 
 # ---------- paths ----------
-cfg = load_config()
+cfg = load_config("wildtrack", "C1")  # WILDTRACK test dataset
 cam = cfg["camera"]
 calib_dir = cfg["calib_dir"]  # calibration artifacts (H, study area)
 out_dir = cfg["detections_dir"]  # detection-derived data (Data/Sites/<site>/<cam>/detections)
 checks_dir = cfg["checks_dir"]  # check images (Data/Sites/<site>/<cam>/checks)
 frames_dir = cfg["frames_dir"]
-DETECTIONS_CSV = f"detections_{cam}_yolov8m-pose.csv"  # output of 01_detect_Yolo/01_detect.py
+DETECTIONS_CSV = f"detections_{cam}_yolov8m-pose.csv"  # output of legacy_wildtrack/01_detect.py
 pts = json.load(open(calib_dir / "homo_pick_points.json"))["points"]
 
 fit = [p for p in pts if p["use"] == "fit"]
@@ -31,9 +34,9 @@ if len(fit) < 4:
     raise SystemExit(f"Need at least 4 'fit' points, found {len(fit)}")
 
 # ---------- 1. build the homography (pixels -> ground meters) ----------
-src = np.array([p["pixel"] for p in fit], dtype=np.float64)
-dst = np.array([p["ground"] for p in fit], dtype=np.float64)
-H, _ = cv2.findHomography(src, dst, method=0)  # least squares over all fit points
+H = fit_homography(
+    [p["ground"] for p in fit], [p["pixel"] for p in fit], [p["name"] for p in fit]
+)["H"]  # least squares over all fit points
 H_inv = np.linalg.inv(H)  # ground -> pixels (for drawing on the frame)
 np.save(calib_dir / f"H_{cam}_{TAG}.npy", H)
 
