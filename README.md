@@ -452,10 +452,10 @@ Step 7 runs in order, each script one job:
   `Naming_Behaviors/report_utils.py`. Dry run 2026-12-02: no defaults chosen yet
   (`reports/section8_dry_run_<date>.md`).
 
-  **Sharing results and asking your own questions.** Someone who only wants to ask questions
-  needs two things, copied to the same paths in their fork: `Data/Sites/<site>/reports/tables/`
-  (with `build_report.txt`; `movement.csv.gz` travels with the tables) and each camera's
-  `<camera>/route_map/` folder. That is all 8.1 / 8.2 need: the plan base comes from the committed
+  **Sharing results and asking your own questions.** The tables are committed: teammates get
+  `Data/Sites/<site>/reports/tables/` (with `build_report.txt` and `movement.csv.gz`) and each
+  camera's `<camera>/route_map/` by syncing the repo, with no copying. That is all 8.1 / 8.2 need:
+  the plan base comes from the committed
   calibration, study area and site elements. Every question lives in `Asking Questions/`, one
   folder per question (not per person): ask it with Claude Code through `ASK_A_QUESTION.md` (a card
   is filed in `question_cards/`), or copy 8.1 into `notebooks/<question>/` and set it to strict first
@@ -605,6 +605,7 @@ extent, 1 m grid, camera view, study area and site elements (3.3), so they line 
 | Reference frames, field sheets, scene maps, check images | `Data/Sites/<site>/<camera>/…` | **no: people are identifiable** |
 | Detections, features, review files, behavior results | `Data/Sites/<site>/<camera>/…`, `Naming_Behaviors/Outputs/` | no (regenerable) |
 | Handoff exports: positions per person per frame, numbers only (no images, no appearance) | `Data/Sites/<site>/<camera>/handoff/` | yes, each file under 50 MB |
+| Report tables (8.0) and route maps (7.2): numbers only | `Data/Sites/<site>/reports/tables/`, `Data/Sites/<site>/<camera>/route_map/` | yes, each file under 50 MB (the rest of `reports/` stays local) |
 | YOLO weights (`*.pt`) | repo root | no (downloaded by name) |
 
 `.gitignore` enforces this; `COMMIT_NOTES.md` has the full list. Notebook outputs can

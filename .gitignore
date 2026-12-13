@@ -16,9 +16,13 @@ Data/Sites/*/*/checks/
 Data/Sites/*/*/features/
 Data/Sites/*/*/review/
 Data/Sites/*/rule_results/
-Data/Sites/*/reports/
 Data/Sites/*/*/height_map/
-Data/Sites/*/*/route_map/
+# reports/: only 8.0's tables are committed (numbers only; teammates ask questions from them).
+# Overnight logs, review batches, dry-run notes and anything else in reports/ stay local.
+Data/Sites/*/reports/*
+!Data/Sites/*/reports/tables/
+# route maps (7.2) are committed for 8.1; their archive/ of earlier versions is not
+Data/Sites/*/*/route_map/archive/
 
 # Reference frames and check images from own footage show identifiable people: keep them local
 Data/Sites/*/*/reference_frame*.png

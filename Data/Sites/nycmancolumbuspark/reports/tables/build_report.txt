@@ -1,0 +1,97 @@
+8.0 build report tables: nycmancolumbuspark  (2026-12-13)
+
+One rule version per behavior.
+
+Dates: 2026-11-19, 2026-11-23, 2026-12-02; cameras: cam01a, cam01b, cam01c
+
+Read (rows):
+  nycmancolumbuspark_20261119_cam01b_behavior_switch_v2_switches.csv: 47
+  nycmancolumbuspark_20261119_cam01b_sitting_v3_episodes.csv: 80
+  nycmancolumbuspark_20261119_cam01b_standing_v2_episodes.csv: 294
+  nycmancolumbuspark_20261119_cam01b_traveling_through_v1_routed_tracks.csv: 932
+  nycmancolumbuspark_20261123_cam01a_behavior_switch_v2_switches.csv: 354
+  nycmancolumbuspark_20261123_cam01a_sitting_v3_episodes.csv: 812
+  nycmancolumbuspark_20261123_cam01a_standing_v2_episodes.csv: 656
+  nycmancolumbuspark_20261123_cam01a_traveling_through_v1_routed_tracks.csv: 1987
+  nycmancolumbuspark_20261202_cam01c_behavior_switch_v2_switches.csv: 553
+  nycmancolumbuspark_20261202_cam01c_sitting_v3_episodes.csv: 858
+  nycmancolumbuspark_20261202_cam01c_standing_v2_episodes.csv: 1441
+  nycmancolumbuspark_20261202_cam01c_traveling_through_v1_routed_tracks.csv: 4920
+  day tables: 10782 person spans, 10573 people
+  manifest: 21 clips (18 processed)
+
+Wrote (rows):
+  instances.csv: 12934
+  flags.csv: 65348
+  presence.csv: 10782
+  coverage.csv: 21
+  paths.csv.gz: 162511 (7838 instances)
+  movement.csv.gz: 135249 (5665 people; 3.4 MB)
+
+Movement per camera-day (one row per person per 1 s; people never placed on the ground have no rows):
+  2026-11-19 cam01b: 10498 rows, 759 of 1321 people; no rows: 340 never placed on the ground (image_only), 222 counted but with no 5.0 position (5.0 keeps only frames inside the study area), 0 other; counted people with rows 759 of 981; 0.3 MB compressed
+  2026-11-23 cam01a: 38258 rows, 1622 of 2954 people; no rows: 732 never placed on the ground (image_only), 600 counted but with no 5.0 position (5.0 keeps only frames inside the study area), 0 other; counted people with rows 1622 of 2222; 1.0 MB compressed
+  2026-12-02 cam01c: 86493 rows, 3284 of 6298 people; no rows: 2508 never placed on the ground (image_only), 506 counted but with no 5.0 position (5.0 keeps only frames inside the study area), 0 other; counted people with rows 3284 of 3790; 2.2 MB compressed
+
+Instances by behavior x status (counted / not counted / unknown):
+  behavior_switch    evaluated                  32  (32 / 0 / 0)
+  behavior_switch    too_short_to_measure      922  (922 / 0 / 0)
+  sitting            below_min_duration        179  (179 / 0 / 0)
+  sitting            cannot_evaluate            87  (87 / 0 / 0)
+  sitting            evaluated                1484  (1484 / 0 / 0)
+  standing           below_min_duration        226  (226 / 0 / 0)
+  standing           cannot_evaluate            70  (70 / 0 / 0)
+  standing           evaluated                2095  (2095 / 0 / 0)
+  traveling_through  cannot_evaluate           569  (92 / 477 / 0)
+  traveling_through  evaluated                2557  (2557 / 0 / 0)
+  traveling_through  excluded                  168  (168 / 0 / 0)
+  traveling_through  too_short                4545  (2857 / 1688 / 0)
+
+Censored (within 1 s of a coverage edge): start 161, end 90, outside coverage 0
+
+Flags and confusions by state (kind):
+  sitting            biking_scooting  confusion check     fired 0  unknown 1750  not_fired 0
+  sitting            ground_sitting   flag      finding   fired 0  unknown 1059  not_fired 691
+  sitting            hidden_legs      flag      check     fired 775  unknown 0  not_fired 975
+  sitting            leaning          confusion check     fired 109  unknown 17  not_fired 1624
+  sitting            squat_no_seat    flag      finding   fired 0  unknown 1059  not_fired 691
+  standing           hidden_legs      flag      check     fired 389  unknown 0  not_fired 2002
+  standing           hunch            flag      check     fired 0  unknown 693  not_fired 1698
+  standing           leaning          confusion check     fired 0  unknown 450  not_fired 1941
+  standing           sitting          confusion check     fired 0  unknown 5  not_fired 2386
+  traveling_through  interruption     flag      unsorted  fired 561  unknown 5114  not_fired 2164
+  traveling_through  partial_view     flag      quality   fired 2662  unknown 4545  not_fired 632
+  traveling_through  running          confusion check     fired 10  unknown 5114  not_fired 2715
+  traveling_through  seated_moving    flag      check     fired 76  unknown 5095  not_fired 2668
+  traveling_through  slow_pace        flag      finding   fired 2266  unknown 5114  not_fired 459
+  traveling_through  strolling        confusion check     fired 1470  unknown 5787  not_fired 582
+
+Flag state 'unknown' also where 7.1 ran no expressions (status too_short).
+No kind in report_flag_kinds.csv (kept as unsorted): traveling_through/interruption
+
+Skipped:
+  nycmancolumbuspark_20261119_cam01b_sitting_v3_windows.csv: per-window detail, not instances
+  nycmancolumbuspark_20261119_cam01b_standing_v2_windows.csv: per-window detail, not instances
+  nycmancolumbuspark_20261123_cam01a_sitting_v3_windows.csv: per-window detail, not instances
+  nycmancolumbuspark_20261123_cam01a_standing_v2_windows.csv: per-window detail, not instances
+  nycmancolumbuspark_20261202_cam01c_gathering_v0_group_frames.csv: name not <site>_<date>_<camera>_<behavior>_v<version>_<kind>.csv
+  nycmancolumbuspark_20261202_cam01c_gathering_v0_groups.csv: name not <site>_<date>_<camera>_<behavior>_v<version>_<kind>.csv
+  nycmancolumbuspark_20261202_cam01c_sitting_v3_windows.csv: per-window detail, not instances
+  nycmancolumbuspark_20261202_cam01c_standing_v2_windows.csv: per-window detail, not instances
+  nycmancolumbuspark_20261119_cam01b_traveling_through_v1_tracks.csv: routed_tracks of the same behavior / version used instead
+  nycmancolumbuspark_20261123_cam01a_traveling_through_v1_tracks.csv: routed_tracks of the same behavior / version used instead
+  nycmancolumbuspark_20261202_cam01c_traveling_through_v1_tracks.csv: routed_tracks of the same behavior / version used instead
+
+Notes:
+  nycmancolumbuspark_20261119_cam01b_behavior_switch_v2_switches.csv: columns not carried into instances.csv: stop_id, trigger_episodes, n_episodes, trigger_confidence, settle_s, approach_start_s, approach_end_s, approach_from, after_start_s, after_end_s, req_score, sup_score, enters_site_neutral, next_stop_follows, approach_confidence, rejoined_route, moving_after_s
+  nycmancolumbuspark_20261119_cam01b_sitting_v3_episodes.csv: columns not carried into instances.csv: req_score, sup_score, visible_leg_count, displacement_source
+  nycmancolumbuspark_20261119_cam01b_standing_v2_episodes.csv: columns not carried into instances.csv: req_score, sup_score, visible_leg_count, displacement_source
+  nycmancolumbuspark_20261119_cam01b_traveling_through_v1_routed_tracks.csv: columns not carried into instances.csv: req_score, sup_score
+  nycmancolumbuspark_20261123_cam01a_behavior_switch_v2_switches.csv: columns not carried into instances.csv: stop_id, trigger_episodes, n_episodes, trigger_confidence, settle_s, approach_start_s, approach_end_s, approach_from, after_start_s, after_end_s, req_score, sup_score, enters_site_neutral, next_stop_follows, approach_confidence, rejoined_route, moving_after_s
+  nycmancolumbuspark_20261123_cam01a_sitting_v3_episodes.csv: columns not carried into instances.csv: req_score, sup_score, visible_leg_count, displacement_source
+  nycmancolumbuspark_20261123_cam01a_standing_v2_episodes.csv: columns not carried into instances.csv: req_score, sup_score, visible_leg_count, displacement_source
+  nycmancolumbuspark_20261123_cam01a_traveling_through_v1_routed_tracks.csv: columns not carried into instances.csv: req_score, sup_score
+  nycmancolumbuspark_20261202_cam01c_behavior_switch_v2_switches.csv: columns not carried into instances.csv: stop_id, trigger_episodes, n_episodes, trigger_confidence, settle_s, approach_start_s, approach_end_s, approach_from, after_start_s, after_end_s, req_score, sup_score, enters_site_neutral, next_stop_follows, approach_confidence, rejoined_route, moving_after_s
+  nycmancolumbuspark_20261202_cam01c_sitting_v3_episodes.csv: columns not carried into instances.csv: req_score, sup_score, visible_leg_count, displacement_source
+  nycmancolumbuspark_20261202_cam01c_standing_v2_episodes.csv: columns not carried into instances.csv: req_score, sup_score, visible_leg_count, displacement_source
+  nycmancolumbuspark_20261202_cam01c_traveling_through_v1_routed_tracks.csv: columns not carried into instances.csv: req_score, sup_score

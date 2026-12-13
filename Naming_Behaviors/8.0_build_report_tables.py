@@ -22,7 +22,7 @@ READS   Data/Sites/<SITE>/rule_results/<site>_<date>_<camera>_<behavior>_v<versi
             recording_id, chapter, tracked)
         Behaviors/*/rules.json (each behavior's flags and confusions), Naming_Behaviors/report_flag_kinds.csv
         <camera>/features/<clip_id>_features_frames.csv (5.0; positions for paths.csv.gz and movement.csv.gz)
-WRITES  Data/Sites/<SITE>/reports/tables/ (git-ignored):
+WRITES  Data/Sites/<SITE>/reports/tables/ (committed: numbers only; teammates get them by syncing):
         instances.csv     one row per instance (episode / person / stop), all of them
         flags.csv         one row per instance x flag or confusion named in its behavior's rules.json
         presence.csv      one row per person span (7.0's day table)
