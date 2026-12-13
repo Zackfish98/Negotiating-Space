@@ -14,7 +14,7 @@ calibration works, see `Data/README.md`.
 | `Detection/legacy_wildtrack/` | WILDTRACK test-dataset scripts (not part of the main flow) |
 | `Naming_Behaviors/7.0_assemble_day_and_references.py`, `7.1_apply_rules.py`, `7.2_build_route_map.py`, `7.3_layered_behaviors.py`, `7.4_group_behaviors.py`, `export_gathering_handoff.py`, `rule_engine.py`, `day_assembly.py`, `test_apply_rules.py`, `run_overnight.py` | Step 7 (7.0 day + height map, 7.1 single rules, 7.2 route map, 7.3 layered behaviors, 7.4 group behaviors: skeleton) and the Gathering handoff export |
 | `Naming_Behaviors/8.0_build_report_tables.py`, `8.1_behavioral_map.ipynb`, `8.2_quality.ipynb`, `report_utils.py`, `report_flag_kinds.csv`; `9.0_flags.py`, `9.1_import_review.py`, `9.2_cvat_samples.py`; `Train_Behaviors/calibrate_rules.ipynb` | Steps 8 and 9. Commit notebooks with outputs cleared (their plots are rebuilt from git-ignored tables) |
-| `Naming_Behaviors/8_analyses/README.md`, `8_analyses/<name>/*.ipynb` | Each person's own Section 8 analyses. Commit notebooks with outputs cleared |
+| `Asking Questions/`: `README.md`, `ASK_A_QUESTION.md`, `question_cards/`, `notebooks/<question>/` (`*.ipynb`, results `<site>_<camera>_<what it shows>.png` / `.csv`) | One folder per question. Commit notebooks with outputs cleared |
 | `Detection/features/NOTES.md`, `Naming_Behaviors/NOTES.md` | Notes |
 | `Data/Data_Config/paths.yaml` | Where the drives are (site and camera are set in each script's SETTINGS) |
 | `Data/Lens_Profiles/` | Lens profiles per device + mode + resolution |

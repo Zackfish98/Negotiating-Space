@@ -456,9 +456,10 @@ Step 7 runs in order, each script one job:
   needs two things, copied to the same paths in their fork: `Data/Sites/<site>/reports/tables/`
   (with `build_report.txt`; `movement.csv.gz` travels with the tables) and each camera's
   `<camera>/route_map/` folder. That is all 8.1 / 8.2 need: the plan base comes from the committed
-  calibration, study area and site elements. Every analysis lives
-  in Section 8, one folder per person in `Naming_Behaviors/8_analyses/<name>/` (see its
-  `README.md`). Results change when a new set of tables arrives; the `rule_version` column says
+  calibration, study area and site elements. Every question lives in `Asking Questions/`, one
+  folder per question (not per person): ask it with Claude Code through `ASK_A_QUESTION.md` (a card
+  is filed in `question_cards/`), or copy 8.1 into `notebooks/<question>/` and set it to strict first
+  (see that folder's `README.md`). Results change when a new set of tables arrives; the `rule_version` column says
   which rule scored each row.
 - **9.0** collects what needs a person's judgement: low confidence, look-alikes, rules that
   disagree. Reviewing them produces a revised rule version (back to 6.0), not a silent fix.
@@ -629,8 +630,8 @@ Negotiating-Space/
 │   └── legacy_wildtrack/      WILDTRACK test-dataset scripts (not in the main flow)
 ├── Behaviors/<Name>/          6.0: one folder per behavior
 ├── Naming_Behaviors/          7.0–9.0: interpret (7.0 day + height map, 7.1 rules, 7.2 route map, 7.3 layered, 7.4 groups; rule_engine.py, day_assembly.py)
-│   ├── run_overnight.py       the whole chain, camera by camera, with a morning report
-│   └── 8_analyses/<name>/     one folder per person's own Section 8 analyses
+│   └── run_overnight.py       the whole chain, camera by camera, with a morning report
+├── Asking Questions/          one folder per question: ASK_A_QUESTION.md, question_cards/, notebooks/<question>/
 ├── models/motionbert/         4.2's 3D lifter (git-ignored; README 4.2)
 └── Test/                      experiment notebooks (capture settings, tracker comparison, 3D pose lift)
 ```
@@ -648,7 +649,7 @@ Negotiating-Space/
 | 8.0–8.2 | built (dry run, no defaults chosen); run on `cam01c` 2026-12-02 |
 | 9.0 | to build |
 | `run_overnight.py` | built; runs 4.0 → 8.0 for `cam01a`, `cam01b`, `cam01c` |
-| `8_analyses/` | folder and rules in place; no analyses yet |
+| `Asking Questions/` | folder, rules and `ASK_A_QUESTION.md` in place; no questions yet |
 
 Detection, tracking and features were first tested against ground truth on WILDTRACK (a
 public ETH Zurich plaza dataset); the settings were then chosen on hand-labelled Columbus
