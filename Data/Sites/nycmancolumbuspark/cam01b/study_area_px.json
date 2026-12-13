@@ -1,40 +1,48 @@
 {
- "camera_position_id": "cam01",
+ "camera_position_id": "cam01b",
  "frame": "reference_frame_raw.png",
  "frame_size": [
-  2704,
-  1520
+  1920,
+  1080
  ],
  "pixel_space": "raw frame as recorded (not undistorted); same pixels as the detections",
  "polygon": [
   [
-   475,
-   430
+   660,
+   141
   ],
   [
-   1817,
-   369
+   1496,
+   141
   ],
   [
-   2700,
-   680
+   1912,
+   384
   ],
   [
-   2682,
-   1514
+   1902,
+   1058
   ],
   [
-   8,
-   1507
+   19,
+   1055
   ],
   [
-   15,
-   642
+   12,
+   669
   ],
   [
-   159,
-   447
+   123,
+   428
+  ],
+  [
+   427,
+   188
+  ],
+  [
+   646,
+   231
   ]
  ],
- "date": "2026-11-25"
+ "date": "2026-12-09"
 }

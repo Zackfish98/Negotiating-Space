@@ -1,0 +1,50 @@
+{
+  "behavior": "behavior_switch",
+  "version": 2, "status": "draft", "created": "2026-12-11", "updated": "2026-12-12",
+  "profile": "Obsidian Vault/BP) BehaviorSwitch.md",
+  "scope": "individual",
+  "layer": "7.3",
+  "builds_on": ["traveling_through", "standing", "sitting"],
+  "trigger": {"episodes_of": ["standing", "sitting"], "min_confidence": 0.5},
+  "stop": {"merge_postures_within_m": 2, "walking_breaks_stop": {"speed_min": 0.5, "min_s": 2},
+    "basis": {"type": "words", "text": "one stop if it is not that far away from where the person was sitting; sitting, getting up, moving to stand somewhere else in the park then moving later is very different"},
+    "threshold_source": "deliberated", "threshold_note": "about 2 m: standing up next to the bench is the same stop"},
+  "window_s": null,
+  "segments": {
+    "approach": "track frames before the stop, back to where the person last walked (>= 0.5 m/s for > 2 s); settling-in time belongs to the stop",
+    "after": "track frames after the trigger episode, to the next episode or the track end",
+    "min_measure_s": 2,
+    "min_measure_note": "floor only so speed can be measured; never raises confidence"
+  },
+  "conditions": [
+    {"feature": "speed_median", "segment": "approach", "op": "between", "value": [0.5, 1.9], "tolerance": 0.1, "role": "required",
+     "basis": {"type": "words", "text": "following the typical speed of people that are traveling through"},
+     "threshold_source": "deliberated", "threshold_note": "Traveling Through's band; the approach has to be movement"},
+    {"feature": "route_similarity", "segment": "approach", "op": ">", "value": 0.7, "tolerance": 0.1, "role": "supporting",
+     "basis": {"type": "words", "text": "if a person is going along that path then it contributes to the score"},
+     "threshold_source": "deliberated", "threshold_note": "a degree, not yes/no: no one is ever going to go along the same route; Traveling Through's placeholder"},
+    {"feature": "enters_site", "segment": "approach", "op": "==", "value": true, "tolerance": 0, "role": "supporting",
+     "basis": {"type": "words", "text": "coming from the edges will be a big signifier; a person coming from the middle is not traveling through"},
+     "threshold_source": "deliberated", "threshold_note": "mid-site start counts 0.5 (unknown) when explained by a tracking break or followed by route-following"}
+  ],
+  "exclusions": [],
+  "outcome": {
+    "paused": "moving (>= 0.2 m/s outside stops) for >= 2 s after the episode",
+    "ended": "no movement after the episode, and the track ends at the end of the footage or at the site edge",
+    "unclear": "track ends while stationary, before the end of the footage and away from the edge (tracking loss can't be told apart)"
+  },
+  "outputs": ["switched_to", "outcome", "stop_duration", "approach_confidence", "rejoined_route", "posture_sequence"],
+  "output_notes": {"rejoined_route": "route_similarity of the after-segment, a degree 0-1; helps read mid-track starts and pauses"},
+  "confusions": [],
+  "flags": [],
+  "confidence": {"required_all": true, "supporting_weight": 0.5},
+  "needs_features": ["route_similarity"],
+  "notes": [
+    "layered behavior (7.3): trigger, segments, outcome and builds_on are additions to the base schema",
+    "path_straightness deliberately left out: short approaches look straighter, which would reward early interruptions",
+    "no duration condition: people can be interrupted at any point in the space",
+    "supporting conditions weigh equally; whether edges should weigh more is for annotation",
+    "Traveling Through's interruption flag stays; it points to the same moment from the traveler's side",
+    "later: Leaning as a switch target; whether the person ran into others (relational features) or an event made them stop"
+  ]
+}

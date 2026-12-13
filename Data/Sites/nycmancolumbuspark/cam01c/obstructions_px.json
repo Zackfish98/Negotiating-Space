@@ -1,0 +1,86 @@
+{
+ "camera_position_id": "cam01c",
+ "frame": "reference_frame_raw.png",
+ "frame_size": [
+  2704,
+  1520
+ ],
+ "pixel_space": "raw frame as recorded (not undistorted); same pixels as the detections",
+ "obstructions": [
+  {
+   "name": "obstruction 1",
+   "polygon": [
+    [
+     730,
+     304
+    ],
+    [
+     789,
+     288
+    ],
+    [
+     784,
+     169
+    ],
+    [
+     749,
+     168
+    ],
+    [
+     720,
+     173
+    ],
+    [
+     729,
+     300
+    ]
+   ]
+  },
+  {
+   "name": "obstruction 2",
+   "polygon": [
+    [
+     1311,
+     364
+    ],
+    [
+     1334,
+     232
+    ],
+    [
+     1337,
+     88
+    ],
+    [
+     1332,
+     5
+    ],
+    [
+     1424,
+     1
+    ],
+    [
+     1430,
+     128
+    ],
+    [
+     1432,
+     202
+    ],
+    [
+     1445,
+     317
+    ],
+    [
+     1443,
+     357
+    ],
+    [
+     1319,
+     375
+    ]
+   ]
+  }
+ ],
+ "date": "2026-12-09"
+}

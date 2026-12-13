@@ -4,9 +4,19 @@
   "crs": "local",
   "dataset_root": "AffordanceVideos/raw_video/nycmancolumbuspark",
   "cameras": {
-    "cam01": {
+    "cam01a": {
       "lens_profile": "gopro_hero5black_2p7k169_medium_60fps.json",
       "notes": "Same spot for the whole series. Filmed 2026-11-23. Laser measured 2026-11-24."
+    },
+    "cam01b": {
+      "lens_mode": "linear",
+      "notes": "Linear, Protune off (settings block 45 84), 1080p30. About the same spot as cam01a but not guaranteed exact, so calibrated separately.",
+      "lens_profile": "gopro_hero5black_1080p169_linear.json"
+    },
+    "cam01c": {
+      "lens_mode": "wide",
+      "notes": "Wide, Protune off (settings block 45 90), 2.7K 47.95 fps. Filmed 2026-12-02 from about 13:30; recording cut out after about 1 h. Roughly cam01a's spot but not guaranteed exact, so calibrated separately. The Gyroflow Wide profile is for 60 fps, which crops slightly tighter than 48 fps.",
+      "lens_profile": "gopro_hero5black_2p7k169_wide_48fps.json"
     }
   }
 }

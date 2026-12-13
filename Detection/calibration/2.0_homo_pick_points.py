@@ -4,6 +4,9 @@ HOW TO USE: set SITE and CAMERA below, then press Run (play button). No Terminal
     window keys: click empty space = place the next letter   drag a point = move it
                  i / j / k / l = nudge the selected point 1 px up / left / down / right   x = delete it
                  s = skip a letter (keeps names matching your sketch)   u = undo   q = save   Esc = quit without saving
+                 f / b = next / previous frame (FRAME_STEP_S later / earlier; F / B = 10x that), carrying
+                         on into the next or previous clip of this camera. The points stay put (same camera
+                         position), and the frame showing when you press q becomes the reference frame.
     With EDIT_POINTS = True (default) the saved points are loaded, so you can fix a pixel or two.
     A magnifier follows the mouse (top-right corner).
 
@@ -37,12 +40,13 @@ from project_config import clip_path, load_config
 
 # ===================== SETTINGS: edit, then press Run =====================
 SITE = "nycmancolumbuspark"
-CAMERA = "cam01"
+CAMERA = "cam01c"
 EXPORT_ONLY = False  # True: no window, just re-make picked_points.jpg + field_sheet.pdf (e.g. after editing the yaml)
 EDIT_POINTS = True  # True: start from the saved points (move / add / delete them); False: start over from A
 NEW_REFERENCE_FRAME = False  # True only if the camera moved or the saved frame is unusable (then re-pick everything)
 CLIP_ID = None  # with NEW_REFERENCE_FRAME: clip to grab the frame from (None = the longest clip)
 TIME_S = 60.0  # with NEW_REFERENCE_FRAME: seconds into that clip
+FRAME_STEP_S = 30.0  # f / b in the window jump this many seconds (F / B jump 10x); needs the footage drive
 # ===========================================================================
 
 FRAME_INDEX = 39  # WILDTRACK legacy mode: which frame of the sequence to click on
@@ -64,7 +68,9 @@ def field_mode(cfg):
         import yaml
 
         y = yaml.safe_load(open(hd / "field_measurements.yaml")) or {}
-        meas["points"] = {k: {"desc": v} for k, v in (y.get("points") or {}).items() if v}
+        meas["points"] = {
+            k: {"desc": v} for k, v in (y.get("points") or {}).items() if v
+        }
     ids = list(string.ascii_uppercase)
     lens = (
         hu.lens_setup(hu.load_lens_profile(cfg["lens_profile"]))
@@ -98,9 +104,79 @@ def field_mode(cfg):
             + (" (undistorted)" if lens else "")
         )
 
+    # f / b: switch to another frame of this camera position (the points stay valid: same camera)
+    frame = {
+        "img": img,
+        "clip": clip_id,
+        "t": float(t or 0.0),
+        "raw": None,
+        "changed": False,
+    }
+    cam_clips = sorted(
+        r["clip_id"]
+        for r in csv.DictReader(open(ROOT / "Data" / "footage_manifest.csv"))
+        if r["site_id"] == cfg["site"] and r["camera_position_id"] == cfg["camera"]
+    )
+
+    def open_clip(cid):
+        try:
+            _, path = clip_path(cfg, cid)
+        except SystemExit as e:
+            print(e)
+            return None, 0.0
+        cap = cv2.VideoCapture(str(path))
+        if not cap.isOpened():
+            print(f"Can't open {path} (is the footage drive connected?)")
+            return None, 0.0
+        return cap, cap.get(cv2.CAP_PROP_FRAME_COUNT) / (
+            cap.get(cv2.CAP_PROP_FPS) or 30.0
+        )
+
+    def switch_frame(step):
+        if not cam_clips:
+            print("No manifest clips for this camera position")
+            return False
+        ci = cam_clips.index(frame["clip"]) if frame["clip"] in cam_clips else 0
+        t_new = frame["t"] + step
+        while True:
+            cap, dur = open_clip(cam_clips[ci])
+            if cap is None:
+                return False
+            if t_new < 0 and ci > 0:  # back into the previous clip
+                ci -= 1
+                prev, prev_dur = open_clip(cam_clips[ci])
+                if prev is None:
+                    return False
+                t_new += prev_dur
+                continue
+            if t_new > dur - 0.5 and ci + 1 < len(cam_clips):  # on into the next clip
+                t_new -= dur
+                ci += 1
+                continue
+            t_new = min(max(t_new, 0.0), max(dur - 0.5, 0.0))
+            break
+        cap.set(cv2.CAP_PROP_POS_MSEC, t_new * 1000)
+        ok, raw_new = cap.read()
+        if not ok:
+            print(f"Could not read {cam_clips[ci]} at {t_new:.0f} s")
+            return False
+        frame.update(
+            img=hu.undistort_image(raw_new, lens) if lens else raw_new,
+            raw=raw_new,
+            clip=cam_clips[ci],
+            t=round(t_new, 2),
+            changed=True,
+        )
+        print(f"Frame: {frame['clip']} at {frame['t']:.0f} s")
+        return True
+
     picks, skipped = {}, []
     if EDIT_POINTS and old.get("points") and not NEW_REFERENCE_FRAME:
-        picks = {p["name"]: [float(v) for v in p["pixel"]] for p in old["points"] if p["name"] in ids}
+        picks = {
+            p["name"]: [float(v) for v in p["pixel"]]
+            for p in old["points"]
+            if p["name"] in ids
+        }
         skipped = [x for x in old.get("skipped", []) if x in ids and x not in picks]
         print(f"Editing the {len(picks)} saved points (EDIT_POINTS = True)")
     history = []  # snapshots for undo
@@ -118,31 +194,72 @@ def field_mode(cfg):
         history.append(({n: p[:] for n, p in picks.items()}, skipped[:], state["sel"]))
 
     def redraw():
-        vis = img.copy()
+        vis = frame["img"].copy()
         for name, p in picks.items():
             q = tuple(int(round(v)) for v in p)
             col = (0, 255, 255) if name == state["sel"] else (0, 0, 255)
             cv2.circle(vis, q, 7, col, -1)
-            cv2.putText(vis, name, (q[0] + 10, q[1] - 10), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 0, 0), 6)
-            cv2.putText(vis, name, (q[0] + 10, q[1] - 10), cv2.FONT_HERSHEY_SIMPLEX, 1.3, col, 3)
+            cv2.putText(
+                vis,
+                name,
+                (q[0] + 10, q[1] - 10),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                1.3,
+                (0, 0, 0),
+                6,
+            )
+            cv2.putText(
+                vis, name, (q[0] + 10, q[1] - 10), cv2.FONT_HERSHEY_SIMPLEX, 1.3, col, 3
+            )
         cur = current()
         pt = meas["points"].get(cur, {}) if cur else {}
-        lines = [(f"Click empty space = place {cur}" + (f": {pt['desc']}" if pt.get("desc") else "")) if cur
-                 else "All 26 letters used"]
+        lines = [
+            (
+                (
+                    f"Click empty space = place {cur}"
+                    + (f": {pt['desc']}" if pt.get("desc") else "")
+                )
+                if cur
+                else "All 26 letters used"
+            )
+        ]
         if state["sel"]:
             x_, y_ = picks[state["sel"]]
-            lines.append(f"Selected {state['sel']} at ({x_:.0f}, {y_:.0f}):  i/j/k/l = nudge 1 px up/left/down/right   x = delete")
-        lines.append(f"{len(picks)} points   drag a point = move it   s = skip {cur or '-'}   u = undo   q = save   Esc = quit without saving")
+            lines.append(
+                f"Selected {state['sel']} at ({x_:.0f}, {y_:.0f}):  i/j/k/l = nudge 1 px up/left/down/right   x = delete"
+            )
+        lines.append(
+            f"{len(picks)} points   drag a point = move it   s = skip {cur or '-'}   u = undo   q = save   Esc = quit without saving"
+        )
+        lines.append(
+            f"Frame: {frame['clip'] or '?'} at {frame['t']:.0f} s   f / b = {FRAME_STEP_S:.0f} s later / earlier   F / B = {10 * FRAME_STEP_S:.0f} s"
+        )
         for n, s_ in enumerate(lines):
-            cv2.putText(vis, s_, (20, 50 + 45 * n), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 0, 0), 6)
-            cv2.putText(vis, s_, (20, 50 + 45 * n), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 255, 255), 2)
+            cv2.putText(
+                vis, s_, (20, 50 + 45 * n), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 0, 0), 6
+            )
+            cv2.putText(
+                vis,
+                s_,
+                (20, 50 + 45 * n),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                1.1,
+                (0, 255, 255),
+                2,
+            )
         if state["mouse"] is not None:  # magnifier
             x, y = state["mouse"]
-            h, w = img.shape[:2]
+            h, w = frame["img"].shape[:2]
             x0, y0 = max(0, x - LOUPE_HALF), max(0, y - LOUPE_HALF)
             crop = vis[y0 : y0 + 2 * LOUPE_HALF, x0 : x0 + 2 * LOUPE_HALF]
             if crop.size:
-                big = cv2.resize(crop, None, fx=LOUPE_ZOOM, fy=LOUPE_ZOOM, interpolation=cv2.INTER_NEAREST)
+                big = cv2.resize(
+                    crop,
+                    None,
+                    fx=LOUPE_ZOOM,
+                    fy=LOUPE_ZOOM,
+                    interpolation=cv2.INTER_NEAREST,
+                )
                 cx, cy = (x - x0) * LOUPE_ZOOM, (y - y0) * LOUPE_ZOOM
                 cv2.line(big, (cx, 0), (cx, big.shape[0]), (0, 255, 0), 1)
                 cv2.line(big, (0, cy), (big.shape[1], cy), (0, 255, 0), 1)
@@ -202,6 +319,10 @@ def field_mode(cfg):
             print(f"{current()}: skipped")
             skipped.append(current())
             redraw()
+        elif k in (ord("f"), ord("b"), ord("F"), ord("B")):
+            step = FRAME_STEP_S * (10 if k in (ord("F"), ord("B")) else 1)
+            if switch_frame(step if k in (ord("f"), ord("F")) else -step):
+                redraw()
         elif k == ord("u") and history:
             prev_picks, prev_skipped, prev_sel = history.pop()
             picks.clear()
@@ -220,17 +341,25 @@ def field_mode(cfg):
         return
     # keep a copy of a picks file with other names (e.g. the old A1-B3 set) before replacing it
     if old and {p["name"] for p in old.get("points", [])} - set(ids):
-        bak = out_path.with_name(f"{out_path.stem}_backup_{datetime.date.today().isoformat()}{out_path.suffix}")
+        bak = out_path.with_name(
+            f"{out_path.stem}_backup_{datetime.date.today().isoformat()}{out_path.suffix}"
+        )
         if not bak.exists():
             bak.write_text(out_path.read_text())
             print(f"Backed up {out_path.name} -> {bak.name}")
     skipped = [i for i in skipped if i not in picks]
+    if frame[
+        "changed"
+    ]:  # switched with f / b: the frame on screen becomes the reference frame
+        cv2.imwrite(str(raw_path), frame["raw"])
+        cv2.imwrite(str(ref_path), frame["img"])
+        print(f"Reference frame is now {frame['clip']} at {frame['t']:.0f} s")
     out = {
         "camera_position_id": cfg["camera"],
-        "clip_id": clip_id,
-        "time_s": t,
+        "clip_id": frame["clip"],
+        "time_s": frame["t"],
         "reference_frame": ref_path.name,
-        "frame_size": [img.shape[1], img.shape[0]],
+        "frame_size": [frame["img"].shape[1], frame["img"].shape[0]],
         "undistorted": lens is not None,
         "lens_profile": lens["name"] if lens else None,
         "new_K": lens["new_K"].tolist() if lens else None,
@@ -245,7 +374,7 @@ def field_mode(cfg):
         + (f"; not picked: {out['skipped']}" if out["skipped"] else "")
         + ")"
     )
-    export_picks(cfg, img, {i: picks[i] for i in ids if i in picks})
+    export_picks(cfg, frame["img"], {i: picks[i] for i in ids if i in picks})
 
 
 def export_picks(cfg, img, picks):
@@ -256,8 +385,18 @@ def export_picks(cfg, img, picks):
     for n in names:
         q = tuple(int(round(v)) for v in picks[n])
         cv2.circle(chk, q, 9, (0, 0, 255), -1)
-        cv2.putText(chk, n, (q[0] + 12, q[1] - 12), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 0), 7)
-        cv2.putText(chk, n, (q[0] + 12, q[1] - 12), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 255), 3)
+        cv2.putText(
+            chk, n, (q[0] + 12, q[1] - 12), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 0), 7
+        )
+        cv2.putText(
+            chk,
+            n,
+            (q[0] + 12, q[1] - 12),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1.6,
+            (0, 0, 255),
+            3,
+        )
     cv2.imwrite(str(hd / "picked_points.jpg"), chk)
     print(f"Saved {hd / 'picked_points.jpg'} (the letters on the frame)")
     check_measurements_yaml(cfg, names)
@@ -287,23 +426,38 @@ notes: ""
 
 def check_measurements_yaml(cfg, picked):
     """Create field_measurements.yaml from the template if missing; otherwise check it
-    against the picked letters (unknown letters, missing values, which points the tape fixes)."""
+    against the picked letters (unknown letters, missing values, which points the tape fixes).
+    """
     import datetime
 
     import yaml
 
     path = cfg["homography_dir"] / "field_measurements.yaml"
     if not path.exists():
-        path.write_text(MEASUREMENTS_TEMPLATE.format(site=cfg["site"], camera=cfg["camera"],
-                                                     date=datetime.date.today().isoformat()))
+        path.write_text(
+            MEASUREMENTS_TEMPLATE.format(
+                site=cfg["site"],
+                camera=cfg["camera"],
+                date=datetime.date.today().isoformat(),
+            )
+        )
         print(f"Created {path} : fill in the measurements there")
         return
     m = yaml.safe_load(open(path)) or {}
     rows = m.get("measurements") or []
     bad, dists = [], []
     for r in rows:
-        a, b, v = str(r.get("from", "")).upper(), str(r.get("to", "")).upper(), r.get("m")
-        if a not in picked or b not in picked or not isinstance(v, (int, float)) or v <= 0:
+        a, b, v = (
+            str(r.get("from", "")).upper(),
+            str(r.get("to", "")).upper(),
+            r.get("m"),
+        )
+        if (
+            a not in picked
+            or b not in picked
+            or not isinstance(v, (int, float))
+            or v <= 0
+        ):
             bad.append(r)
         else:
             dists.append([a, b, float(v)])
@@ -313,8 +467,14 @@ def check_measurements_yaml(cfg, picked):
     if dists:
         rigid = _rigid_points(picked, dists)
         free = [n for n in picked if n not in rigid]
-        print(f"  fixed by the tape alone: {', '.join(sorted(rigid)) or '-'}"
-              + (f"; not yet: {', '.join(free)} (each needs measurements to 2 fixed points)" if free else ""))
+        print(
+            f"  fixed by the tape alone: {', '.join(sorted(rigid)) or '-'}"
+            + (
+                f"; not yet: {', '.join(free)} (each needs measurements to 2 fixed points)"
+                if free
+                else ""
+            )
+        )
 
 
 def write_field_sheet(cfg, img, picks, blank_rows=22):
@@ -345,7 +505,11 @@ def write_field_sheet(cfg, img, picks, blank_rows=22):
     for n in names:
         if n in used:
             continue
-        grp = [m for m in names if m not in used and np.hypot(*(np.array(picks[m]) - picks[n])) < 90]
+        grp = [
+            m
+            for m in names
+            if m not in used and np.hypot(*(np.array(picks[m]) - picks[n])) < 90
+        ]
         if len(grp) > 1:
             clusters.append(grp)
             used |= set(grp)
@@ -362,14 +526,31 @@ def write_field_sheet(cfg, img, picks, blank_rows=22):
             x, yy = picks[n]
             top.plot(x, yy, "o", ms=5, color="#e34948", mec="white", mew=1)
             if not any(n in c for c in clusters):
-                top.text(x + 14, yy - 14, n, fontsize=11, fontweight="bold", color="#e34948", path_effects=outline)
+                top.text(
+                    x + 14,
+                    yy - 14,
+                    n,
+                    fontsize=11,
+                    fontweight="bold",
+                    color="#e34948",
+                    path_effects=outline,
+                )
         for k, c in enumerate(clusters):
             cx, cy = np.mean([picks[m] for m in c], axis=0)
-            top.text(cx + 30, cy - 30, f"close-up {k + 1}", fontsize=8, color="#2a78d6", path_effects=outline)
+            top.text(
+                cx + 30,
+                cy - 30,
+                f"close-up {k + 1}",
+                fontsize=8,
+                color="#2a78d6",
+                path_effects=outline,
+            )
         top.set_axis_off()
         fig.suptitle(title, x=0.03, ha="left", fontsize=13, fontweight="bold")
         for k, c in enumerate(clusters):
-            ax = fig.add_axes([0.03 + k * (0.94 / max(n_c, 1)), 0.03, 0.94 / max(n_c, 1) - 0.01, 0.24])
+            ax = fig.add_axes(
+                [0.03 + k * (0.94 / max(n_c, 1)), 0.03, 0.94 / max(n_c, 1) - 0.01, 0.24]
+            )
             cx, cy = np.mean([picks[m] for m in c], axis=0)
             r = 110
             x0, x1 = int(max(0, cx - r)), int(min(W, cx + r))
@@ -380,8 +561,18 @@ def write_field_sheet(cfg, img, picks, blank_rows=22):
                 x, yy = picks[m]
                 ax.plot(x, yy, "o", ms=7, color="#e34948", mec="white", mew=1.2)
                 dx, dy = offs[j % 4]
-                ax.text(x + dx, yy + dy, m, fontsize=12, fontweight="bold", color="#e34948", path_effects=outline)
-            ax.set_title(f"close-up {k + 1}: {', '.join(sorted(c))}", fontsize=9, loc="left")
+                ax.text(
+                    x + dx,
+                    yy + dy,
+                    m,
+                    fontsize=12,
+                    fontweight="bold",
+                    color="#e34948",
+                    path_effects=outline,
+                )
+            ax.set_title(
+                f"close-up {k + 1}: {', '.join(sorted(c))}", fontsize=9, loc="left"
+            )
             ax.set_axis_off()
         pdf.savefig(fig)
         plt.close(fig)
@@ -391,23 +582,50 @@ def write_field_sheet(cfg, img, picks, blank_rows=22):
         fig.suptitle(title, x=0.06, ha="left", fontsize=12, fontweight="bold")
         ax = fig.add_axes([0.06, 0.70, 0.88, 0.24])
         ax.set_axis_off()
-        ax.set_title("Points (all on the ground)", loc="left", fontsize=11, fontweight="bold")
+        ax.set_title(
+            "Points (all on the ground)", loc="left", fontsize=11, fontweight="bold"
+        )
         pt_rows = [[n, str(notes.get(n, "") or "")] for n in names]
         half = (len(pt_rows) + 1) // 2
-        cells = [pt_rows[i] + (pt_rows[i + half] if i + half < len(pt_rows) else ["", ""]) for i in range(half)]
-        t = ax.table(cellText=cells, colLabels=["Point", "Note", "Point", "Note"], loc="upper left",
-                     colWidths=[0.07, 0.43, 0.07, 0.43], cellLoc="left")
+        cells = [
+            pt_rows[i] + (pt_rows[i + half] if i + half < len(pt_rows) else ["", ""])
+            for i in range(half)
+        ]
+        t = ax.table(
+            cellText=cells,
+            colLabels=["Point", "Note", "Point", "Note"],
+            loc="upper left",
+            colWidths=[0.07, 0.43, 0.07, 0.43],
+            cellLoc="left",
+        )
         t.auto_set_font_size(False)
         t.set_fontsize(8)
         t.scale(1, 1.25)
         ax2 = fig.add_axes([0.06, 0.04, 0.88, 0.62])
         ax2.set_axis_off()
-        ax2.set_title("Tape measurements (metres)  -  copy into field_measurements.yaml as  - {from: A, to: B, m: 1.75}",
-                      loc="left", fontsize=10, fontweight="bold")
-        mrows = [[str(r.get("from", "")), str(r.get("to", "")), str(r.get("m", "")), "from yaml"] for r in rows]
+        ax2.set_title(
+            "Tape measurements (metres)  -  copy into field_measurements.yaml as  - {from: A, to: B, m: 1.75}",
+            loc="left",
+            fontsize=10,
+            fontweight="bold",
+        )
+        mrows = [
+            [
+                str(r.get("from", "")),
+                str(r.get("to", "")),
+                str(r.get("m", "")),
+                "from yaml",
+            ]
+            for r in rows
+        ]
         mrows += [["", "", "", ""] for _ in range(blank_rows)]
-        t2 = ax2.table(cellText=mrows, colLabels=["From point", "To point", "Measurement (m)", "Notes"],
-                       loc="upper left", colWidths=[0.15, 0.15, 0.22, 0.48], cellLoc="left")
+        t2 = ax2.table(
+            cellText=mrows,
+            colLabels=["From point", "To point", "Measurement (m)", "Notes"],
+            loc="upper left",
+            colWidths=[0.15, 0.15, 0.22, 0.48],
+            cellLoc="left",
+        )
         t2.auto_set_font_size(False)
         t2.set_fontsize(9)
         t2.scale(1, 1.55)
@@ -465,8 +683,16 @@ if __name__ == "__main__":
     cfg = load_config(SITE, CAMERA)
     if EXPORT_ONLY:
         pj = json.load(open(cfg["homography_dir"] / "homo_pick_points.json"))
-        export_picks(cfg, cv2.imread(str(cfg["homography_dir"] / pj.get("reference_frame", "reference_frame.png"))),
-                     {p["name"]: p["pixel"] for p in pj["points"]})
+        export_picks(
+            cfg,
+            cv2.imread(
+                str(
+                    cfg["homography_dir"]
+                    / pj.get("reference_frame", "reference_frame.png")
+                )
+            ),
+            {p["name"]: p["pixel"] for p in pj["points"]},
+        )
     elif cfg["lens_profile"]:
         field_mode(cfg)  # own site: pick points A-Z
     else:

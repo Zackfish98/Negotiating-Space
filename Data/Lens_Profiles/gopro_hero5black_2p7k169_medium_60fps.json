@@ -42,7 +42,7 @@
   "retrieved": "2026-11-24"
  },
  "status": "published profile from another HERO5 Black: provisional until a checkerboard calibration of this camera",
- "why_this_profile": "2026-11-25: fitting the camera to the tape measurements needed a x1.44 focal correction with the Wide profile and none (x1.01) with this Medium profile; held-out error 6.6 cm vs 11.7 cm. The Columbus Park footage was shot in Medium.",
+ "why_this_profile": "2026-11-25: fitting the camera to the tape measurements needed a x1.44 focal correction with the Wide profile and none (x1.01) with this Medium profile; held-out error 6.6 cm vs 11.7 cm. Note 2026-12-09: the camera settings block shows the Columbus Park footage was set to Wide (same code as a 2.7K60 Wide test clip), not Medium. This Medium profile is kept because it fits the measurements best; neither borrowed profile is from this camera. A checkerboard calibration of this camera in 2.7K60 Wide would replace it.",
  "alternatives": {
   "wide": {
    "K": [

@@ -1,4 +1,5 @@
 archive_root: ""                                                    # master SSD (set when Zach has it)
 working_root: "/Volumes/Backup Drive/GSAPP Flash"                   # the drive; site.json dataset paths are relative to this
 footage_root: "/Volumes/Backup Drive/GSAPP Flash/AffordanceVideos"  # portable working copies
+ingest_root: "/Volumes/Backup Drive/GSAPP Flash/AffordanceVideos/_incoming"  # new footage waits here for 1.0; emptied as clips are filed
 # Which site and camera a script works on is set in that script's SETTINGS block, not here.

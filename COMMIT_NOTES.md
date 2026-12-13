@@ -12,16 +12,19 @@ calibration works, see `Data/README.md`.
 | `project_config.py` | Resolves every path from `paths.yaml` + `site.json`; `load_config(site, camera)`, `load_calibration()`, `clip_path()` |
 | `Detection/ingest/`, `calibration/`, `processing/`, `features/` (`*.py`) | The pipeline code (numbered scripts + unnumbered helpers) |
 | `Detection/legacy_wildtrack/` | WILDTRACK test-dataset scripts (not part of the main flow) |
-| `Naming_Behaviors/7.0_apply_rules.py`, `8.0_run_behaviors.py`, `9.0_flags.py` | Placeholders for steps 7–9 |
+| `Naming_Behaviors/7.0_assemble_day_and_references.py`, `7.1_apply_rules.py`, `7.2_build_route_map.py`, `7.3_layered_behaviors.py`, `rule_engine.py`, `day_assembly.py`, `test_apply_rules.py`, `run_overnight.py` | Step 7 (7.0 day + height map, 7.1 single rules, 7.2 route map, 7.3 layered behaviors) |
+| `Naming_Behaviors/8.0_build_report_tables.py`, `8.1_behavioral_map.ipynb`, `8.2_quality.ipynb`, `report_utils.py`, `report_flag_kinds.csv`; `9.0_flags.py`, `9.1_import_review.py`, `9.2_cvat_samples.py`; `Train_Behaviors/calibrate_rules.ipynb` | Steps 8 and 9. Commit notebooks with outputs cleared (their plots are rebuilt from git-ignored tables) |
 | `Detection/features/NOTES.md`, `Naming_Behaviors/NOTES.md` | Notes |
 | `Data/Data_Config/paths.yaml` | Where the drives are (site and camera are set in each script's SETTINGS) |
 | `Data/Lens_Profiles/` | Lens profiles per device + mode + resolution |
 | `Data/Sites/**`: `site.json`, `calibration_master.json`, `study_area_px.json`, `study_area_ground.geojson`, `obstructions_px.json`, `homography/` (`homo_pick_points.json`, `field_measurements.yaml`, `build_report.txt`, `plan.png`, `archive/`); WILDTRACK: `homo_pick_points.json`, `GogEarth_points.kml`, `H_*_master.npy`, `study_area_*.geojson` | Calibration inputs and results: manual work, small (KB). Reference frames, `picked_points.jpg`, `build_frame.jpg` and `field_sheet.pdf` show people and are ignored |
 | `Data/footage_manifest.csv` | One row per clip |
 | `Data/README.md` | Data and calibration guide |
-| `Behaviors/*/config.json`, `Behaviors/*/description.md`, `Behaviors/Sitting/annotations.csv` | Behavior definitions |
+| `Behaviors/*/config.json`, `Behaviors/*/description.md`, `Behaviors/*/rules.json`, `Behaviors/Sitting/annotations.csv` | Behavior definitions |
 | `Detection/features/features.csv` | Feature registry (grows as behaviors are deliberated) |
 | `pyenv_requirements.txt` | Python dependencies |
+| `Test/<test>/*.ipynb`, `*.py` (e.g. `count_check/`, `pose3d_test/`) | Test notebooks and their helpers; outputs cleared if they show people. Their `Outputs/`, `vendor/`, `checkpoint/` are ignored |
+| `Claude outputs/*.md` | Claude Code prompts and synopses from chat (text only) |
 | `.gitignore`, `COMMIT_NOTES.md` | These rules |
 
 ## Don't commit (ignored)
@@ -37,7 +40,7 @@ calibration works, see `Data/README.md`.
 
 ## Decide before committing
 
-- **`Test/capture_settings_test/capture_settings_test.ipynb`.** Cell 18's output is a grid of close-up crops of identifiable people from the Columbus Park footage. Clear that output (or all outputs) before committing. The committed version (HEAD) only has a chart.
+- **`Test/capture_settings_test/capture_settings_test.ipynb`.** Cell 18's output is a grid of close-up crops of identifiable people from the Columbus Park footage. Clear that output (or all outputs) before committing. Cleared on 2026-12-12; the commits before that (`3d7b811`, `7723690`) still contain it in history.
 
 - **`Test/explore_results/expore_results.ipynb`.** Already committed at 7.2 MB, almost all embedded output images. Run *Clear All Outputs* and save before committing it again, so later versions stay a few KB.
 - **`.vscode/settings.json`.** Sets your personal conda setup. It's harmless to share, but only useful to you.
@@ -54,10 +57,11 @@ block sets `SITE` and `CAMERA`; press Run. See `README.md` for the full flow.
 0. `Detection/calibration/3.0_build_homography.py` / `3.1_draw_study_area.py` write `homography/scene.png` (map 1; git-ignored, shows people).
 1. `Detection/processing/4.0_process_footage.py` writes `Data/Sites/<site>/<cam>/detections/<clip_id>_tracks.csv`, `_hue.csv.gz`, `_joins.csv`, `_possible_links.csv` and `_report.txt` (with `REUSE_DETECTIONS = True` it redoes tracking + stitching from the saved detections, no detector), check images in `checks/<clip_id>/`, and marks the clip `tracked` in the manifest.
 2. `Detection/processing/4.1_check_tracks.py` writes `checks/<clip_id>/tracks_report.txt`, `people_plan.png` (map 2) and `tracks_plan.png` (map 3), plus `checks/people_plan_<first>_to_<last>.png`.
+2b. `Detection/processing/4.2_lift_pose3d.py` writes `detections/<clip_id>_pose3d.csv.gz` and `_pose3d_report.txt` (needs `models/motionbert/`, git-ignored; README 4.2).
 3. `Detection/features/5.0_features.py` writes `features/<clip_id>_features_frames.csv`, `_features_tracks.csv`, `_features_report.txt`, and marks the clip `features_done`.
 4. `Detection/features/5.1_check_features.py` writes `checks/<clip_id>/feature_checks/`.
 
-Earlier outputs are moved to an `archive/` folder next to them, not overwritten.
+Earlier outputs are moved to an `archive/` folder next to them, not overwritten (4.0 and 5.0: only with `ARCHIVE_PREVIOUS = True`, off while debugging).
 `Naming_Behaviors/Outputs/` is kept for final outputs only (behavior results).
 
 The WILDTRACK test outputs (`detections_C1_*`, `H_C1_master.npy`, `study_area_master.geojson`) come from the scripts in `Detection/legacy_wildtrack/`.

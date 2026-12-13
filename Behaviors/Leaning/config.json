@@ -1,0 +1,9 @@
+{
+  "name": "leaning",
+  "type": "rule",
+  "status": "draft",
+  "perception": ["detection", "tracking", "pose", "homography", "objects"],
+  "features_needed": ["leg_tilt_window", "torso_tilt_window", "balance_offset", "person_support", "episode_displacement", "posture_duration", "posture_hold_ratio", "support_contact", "mobility_device", "hip_angle_window", "folded_leg_count", "visible_leg_count"],
+  "builds_on": [],
+  "outputs": {"simplified": "rules.json", "neural": null}
+}

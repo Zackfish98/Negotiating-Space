@@ -3,7 +3,7 @@
   "type": "rule",
   "status": "draft",
   "perception": ["detection", "tracking", "pose", "homography", "objects"],
-  "features_needed": ["hip_angle_window", "episode_displacement", "posture_duration", "folded_leg_count", "posture_hold_ratio", "height_ratio_to_standing", "initial_cue", "support_contact", "mobility_device"],
+  "features_needed": ["hip_angle_window", "episode_displacement", "posture_duration", "folded_leg_count", "posture_hold_ratio", "height_ratio_to_standing", "initial_cue", "support_contact", "mobility_device", "shoulder_height_ratio_local", "visible_leg_count"],
   "builds_on": [],
   "outputs": {"simplified": "rules.json", "neural": null}
 }

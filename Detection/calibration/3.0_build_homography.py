@@ -43,7 +43,7 @@ import homography_utils as hu  # noqa: E402
 
 # ===================== SETTINGS: edit, then press Run =====================
 SITE = "nycmancolumbuspark"
-CAMERA = "cam01"
+CAMERA = "cam01c"
 METHOD = ".yamlMeasure"  # ".yamlMeasure" = build from homography/field_measurements.yaml + picked points (normal)
 #                          "laser"        = older measurements with slant distances to the camera (field_measurements.json)
 #                          "imported"     = a dataset's own calibration (WILDTRACK)
@@ -922,7 +922,9 @@ def main():
         )
     print(f"{cfg['site']} / {cfg['camera']}: {METHOD} route")
     routes[method](cfg, args)
-    g = hu.write_study_area_ground(SITE, CAMERA)  # keep the meter outline in step with the new bundle
+    g = hu.write_study_area_ground(
+        SITE, CAMERA
+    )  # keep the meter outline in step with the new bundle
     if g:
         print(f"Rewrote {g} with the new calibration")
     import plan_maps as pm

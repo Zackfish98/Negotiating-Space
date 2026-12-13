@@ -1,0 +1,354 @@
+{
+ "camera_position_id": "cam01b",
+ "site": "nycmancolumbuspark",
+ "version": 2,
+ "date": "2026-12-09",
+ "method": "yamlMeasure (camera model fitted to homography/field_measurements.yaml)",
+ "status": "provisional",
+ "status_reasons": [
+  "lens profile is a published one from another camera of the same model",
+  "camera height not measured (fitted from the tape measurements and the lens)"
+ ],
+ "H": [
+  [
+   0.03658153889468619,
+   -0.04301667601375491,
+   -23.842330947914522
+  ],
+  [
+   -0.0057621982464623545,
+   -0.07346802764239507,
+   53.587003142538336
+  ],
+  [
+   -0.0005921735313625837,
+   0.011714777196273375,
+   1.0
+  ]
+ ],
+ "H_maps": "pixels at fitted_image_size, undistorted with lens.new_K -> ground meters in crs. Use homography_utils.apply_homography.",
+ "fitted_image_size": [
+  1920,
+  1080
+ ],
+ "lens": {
+  "name": "gopro_hero5black_1080p169_linear",
+  "mode": "Linear, no stabilization (EIS off)",
+  "model": "opencv_fisheye",
+  "calib_size": [
+   1920,
+   1080
+  ],
+  "K": [
+   [
+    1040.6397160436393,
+    0.0,
+    961.0740653315818
+   ],
+   [
+    0.0,
+    1038.7766800757097,
+    539.8192929967531
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "D": [
+   0.33484852084921646,
+   0.1280400118580505,
+   0.07834979711016248,
+   0.02241312089222648
+  ],
+  "new_K": [
+   [
+    1041.0642542162082,
+    0.0,
+    961.0694445311954
+   ],
+   [
+    0.0,
+    1039.200458206284,
+    539.8192183476706
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "balance": 0.5,
+  "profile_file": "Data/Lens_Profiles/gopro_hero5black_1080p169_linear.json",
+  "status": "published profile from another HERO5 Black: provisional until a checkerboard calibration of this camera",
+  "focal_scale_fitted": 1.297558592301223
+ },
+ "camera_xyz_m": [
+  -3.503175042462188,
+  -5.077829408118404,
+  2.799472738248158
+ ],
+ "camera_tilt_deg": 23.125551146385618,
+ "camera_roll_deg": 2.8989783547682486,
+ "crs": "local",
+ "crs_note": "origin = A, +x toward B, right-handed, z up, meters. Georeference later.",
+ "points": {
+  "A": {
+   "ground_xy_m": [
+    4.440892098500626e-16,
+    0.0
+   ],
+   "pixel": [
+    1382.0,
+    621.0
+   ],
+   "note": "bench corner, left-front bench-left1 left-foot"
+  },
+  "B": {
+   "ground_xy_m": [
+    1.7480867195501375,
+    8.881784197001252e-16
+   ],
+   "pixel": [
+    1688.0,
+    597.0
+   ],
+   "note": "bench corner, left-front bench-left1 right-foot"
+  },
+  "C": {
+   "ground_xy_m": [
+    0.40358214381667334,
+    7.929491773601834
+   ],
+   "pixel": [
+    1006.0,
+    268.0
+   ],
+   "note": "bench corner, left-left bench-left2 right-foot"
+  },
+  "D": {
+   "ground_xy_m": [
+    0.6100911386390635,
+    9.6686042884101
+   ],
+   "pixel": [
+    981.0,
+    235.0
+   ],
+   "note": "bench corner, left-left bench-left2 left-foot"
+  },
+  "E": {
+   "ground_xy_m": [
+    0.41697161110889747,
+    -2.1455736395323206
+   ],
+   "pixel": [
+    1815.0,
+    889.0
+   ],
+   "note": null
+  },
+  "F": {
+   "ground_xy_m": [
+    0.5275844339053872,
+    -2.1833506640753444
+   ],
+   "pixel": [
+    1850.0,
+    892.0
+   ],
+   "note": null
+  },
+  "G": {
+   "ground_xy_m": [
+    -1.7362120897372437,
+    -0.5410088760984824
+   ],
+   "pixel": [
+    1074.0,
+    709.0
+   ],
+   "note": null
+  },
+  "H": {
+   "ground_xy_m": [
+    -1.8645220693036637,
+    -0.6314222462621499
+   ],
+   "pixel": [
+    1051.0,
+    723.0
+   ],
+   "note": null
+  },
+  "I": {
+   "ground_xy_m": [
+    -0.40222462197769593,
+    -1.5551260025050233
+   ],
+   "pixel": [
+    1505.0,
+    816.0
+   ],
+   "note": null
+  },
+  "K": {
+   "ground_xy_m": [
+    -0.5371602918016087,
+    -1.517425175039194
+   ],
+   "pixel": [
+    1467.0,
+    814.0
+   ],
+   "note": null
+  }
+ },
+ "measurement_residuals_m": [
+  {
+   "a": "A",
+   "b": "B",
+   "measured_m": 1.75,
+   "residual_m": -0.0019132804498629419
+  },
+  {
+   "a": "C",
+   "b": "D",
+   "measured_m": 1.75,
+   "residual_m": 0.0013304382969199224
+  },
+  {
+   "a": "E",
+   "b": "F",
+   "measured_m": 0.12,
+   "residual_m": -0.0031141576137990595
+  },
+  {
+   "a": "G",
+   "b": "H",
+   "measured_m": 0.12,
+   "residual_m": 0.03696505458441238
+  },
+  {
+   "a": "K",
+   "b": "I",
+   "measured_m": 0.12,
+   "residual_m": 0.020103488116592957
+  },
+  {
+   "a": "A",
+   "b": "C",
+   "measured_m": 7.944,
+   "residual_m": -0.004244441141351807
+  },
+  {
+   "a": "A",
+   "b": "D",
+   "measured_m": 9.685,
+   "residual_m": 0.0028336114586551275
+  },
+  {
+   "a": "B",
+   "b": "C",
+   "measured_m": 8.042,
+   "residual_m": 0.0006694785865324349
+  },
+  {
+   "a": "B",
+   "b": "D",
+   "measured_m": 9.736,
+   "residual_m": -0.0006549712896539717
+  }
+ ],
+ "held_out": {
+  "method": "refit without each measurement, predict it",
+  "rows": [
+   {
+    "a": "A",
+    "b": "B",
+    "measured_m": 1.75,
+    "predicted_m": 1.5625652643007817,
+    "miss_m": -0.1874347356992183
+   },
+   {
+    "a": "C",
+    "b": "D",
+    "measured_m": 1.75,
+    "predicted_m": 1.7526866037328297,
+    "miss_m": 0.0026866037328296954
+   },
+   {
+    "a": "E",
+    "b": "F",
+    "measured_m": 0.12,
+    "predicted_m": 0.11687328102042145,
+    "miss_m": -0.003126718979578544
+   },
+   {
+    "a": "G",
+    "b": "H",
+    "measured_m": 0.12,
+    "predicted_m": 0.15711236120543579,
+    "miss_m": 0.03711236120543579
+   },
+   {
+    "a": "K",
+    "b": "I",
+    "measured_m": 0.12,
+    "predicted_m": 0.14020654328980622,
+    "miss_m": 0.020206543289806228
+   },
+   {
+    "a": "A",
+    "b": "C",
+    "measured_m": 7.944,
+    "predicted_m": 7.932745035107711,
+    "miss_m": -0.011254964892288832
+   },
+   {
+    "a": "A",
+    "b": "D",
+    "measured_m": 9.685,
+    "predicted_m": 9.692558508129403,
+    "miss_m": 0.007558508129402952
+   },
+   {
+    "a": "B",
+    "b": "C",
+    "measured_m": 8.042,
+    "predicted_m": 8.043750201352593,
+    "miss_m": 0.0017502013525927396
+   },
+   {
+    "a": "B",
+    "b": "D",
+    "measured_m": 9.736,
+    "predicted_m": 9.73428764663497,
+    "miss_m": -0.0017123533650309497
+   }
+  ],
+  "rms_m": 0.06422547672284136
+ },
+ "sensitivity": {
+  "noise": "tape \u00b11 cm, picks \u00b12 px, 200 runs",
+  "camera_height_range95_m": 0.6159582283720022,
+  "ground_move_95pct_m": {
+   "median": 0.21721306395301898,
+   "max": 0.33344887404651735
+  }
+ },
+ "spare_measurements": 5,
+ "fixed_by_tape_alone": [
+  "A",
+  "B",
+  "C",
+  "D"
+ ],
+ "inputs": {
+  "field_measurements": "Data/Sites/nycmancolumbuspark/cam01b/homography/field_measurements.yaml",
+  "homo_pick_points": "Data/Sites/nycmancolumbuspark/cam01b/homography/homo_pick_points.json",
+  "reference_frame": "Data/Sites/nycmancolumbuspark/cam01b/homography/reference_frame.png"
+ },
+ "notes": "Built by 3.0_build_homography.py (.yamlMeasure route). Report: homography/build_report.txt"
+}

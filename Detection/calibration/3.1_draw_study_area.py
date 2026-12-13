@@ -32,7 +32,7 @@ from project_config import load_config
 
 # ===================== SETTINGS: edit, then press Run =====================
 SITE = "nycmancolumbuspark"
-CAMERA = "cam01"
+CAMERA = "cam01c"
 # ===========================================================================
 
 LOUPE_HALF = 40  # magnifier: half-size of the source window (px)
@@ -155,11 +155,17 @@ def study_area_mode(cfg):
     import homography_utils as hu
 
     g = hu.write_study_area_ground(cfg["site"], cfg["camera"])
-    print(f"Saved {g} (the outline in meters)" if g else "No calibration yet: run 3.0_build_homography.py to get the outline in meters")
+    print(
+        f"Saved {g} (the outline in meters)"
+        if g
+        else "No calibration yet: run 3.0_build_homography.py to get the outline in meters"
+    )
     if g:
         import plan_maps as pm
 
-        print(f"Saved {pm.write_scene(cfg['site'], cfg['camera'])} (map 1, redrawn with the new outline)")
+        print(
+            f"Saved {pm.write_scene(cfg['site'], cfg['camera'])} (map 1, redrawn with the new outline)"
+        )
 
 
 if __name__ == "__main__":

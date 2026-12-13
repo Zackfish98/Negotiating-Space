@@ -47,7 +47,7 @@ WRITES  <CAMERA>/detections/<clip_id>_tracks.csv    one row per person per proce
         <CAMERA>/detections/<clip_id>_report.txt    frames, people per frame, tracks, joins, run time
         <CAMERA>/checks/<clip_id>/                  check images (boxes, skeletons, track ids, study area)
         manifest: tracked = yes, process_fps
-        Earlier outputs for the same clip are moved to detections/archive/ (the hue file is kept
+        With ARCHIVE_PREVIOUS, earlier outputs for the same clip are moved to detections/archive/ (the hue file is kept
         and reused).
 
 Defaults come from the capture-settings test (Test/capture_settings_test/,
@@ -71,13 +71,20 @@ ROOT = HERE.parents[1]  # Negotiating-Space/
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "Detection" / "calibration"))
-from project_config import clip_path, load_calibration, load_config  # noqa: E402
+sys.path.insert(0, str(ROOT / "Detection" / "features"))
+import body_geometry as bg  # noqa: E402  (the shared foot point: bg.foot_point)
+from project_config import (
+    clip_path,
+    load_calibration,
+    load_config,
+    keep_awake,
+)  # noqa: E402
 import homography_utils as hu  # noqa: E402
 import tracking_utils as tu  # noqa: E402
 
 # ===================== SETTINGS: edit, then press Run =====================
 SITE = "nycmancolumbuspark"
-CAMERA = "cam01"
+CAMERA = "cam01c"
 CLIPS = "all"  # "all" = every manifest clip of this camera not yet tracked = yes; or a list of clip_ids
 PROCESS_FPS = 10  # frames analysed per second of footage (every round(clip_fps / PROCESS_FPS)-th frame);
 #                   10: confirmed by ID scoring on the labelled clip (capture-settings test, C11)
@@ -98,7 +105,9 @@ STITCH_DIST_PER_M = 0.02  # distance penalty added to the hue distance: 10 m cos
 OBSTRUCTION_MAX_GAP_S = (
     30  # behind an obstruction (3.2): longest hidden stretch that is re-joined
 )
-OBSTRUCTION_LOOK_S = 600  # ... longer hides up to this are listed as possible links (not joined)
+OBSTRUCTION_LOOK_S = (
+    600  # ... longer hides up to this are listed as possible links (not joined)
+)
 OBSTRUCTION_REACH_M = (
     6.0  # ... where the person was last and first seen, at most this far apart
 )
@@ -116,8 +125,71 @@ REUSE_DETECTIONS = (
 #                           from the saved detections (no detector; colour from <clip>_hue.csv.gz, or
 #                           re-measured from the video with the saved boxes if that file is missing)
 REDO = False  # re-process (detect again) clips already marked tracked = yes
+# Detections with no trusted ground point (the pose shows the body cut off: legs behind a bench or
+# table, so the box ends at the object and its bottom is not the floor). They never move a track's
+# position; they can only continue an existing track by image overlap + clothing hue, and the track
+# holds its last trusted position (position_held). Err toward not matching:
+HELD_IOU_MIN = 0.5  # box overlap (IoU) with the track's last box needed to continue it ...
+HELD_HUE_MAX = 0.20  # ... and clothing hue distance at most this (= STITCH_TAU)
+HELD_IOU_NO_HUE = 0.7  # when the colours can't be compared (no clean body part), a higher overlap instead
+START_UNTRUSTED_TRACKS = True  # someone hidden from the start (never a trusted point) still gets a track,
+#                                 with no ground position until a trusted detection overlaps it
+SWAP_HUE_MAX = 0.35  # swap gating (groundbased_tracker._swap_gate): a track can't take a detection whose clothing hue is
+#                      farther than this from its running hue when another live track nearby (1.5 m, or overlapping the
+#                      box) fits it better; held / still tracks also keep the head continuous in the image. Zach's check
+#                      2026-12-12 (01aa 16 / 17 / 159 / 553 / 1047 / 1100): tracks swapped between people sitting side by
+#                      side; diagnosed as the ground-distance matching taking a neighbour's detection when it got a
+#                      box-bottom ground point. When unsure the track waits. None = off
+DUPLICATES = True  # drop a second, smaller detection on a person already detected (tracking_utils.find_duplicates: inner
+#                    box >= 80% inside, the same skeleton, the same clothing, >= 3 s as two tracks; Zach's check: 01aa 1352
+#                    inside 1106). Two tracking passes; the dropped detections stay in the file (duplicate = True, no track)
+HELD_IOU_MARGIN = 0.15  # a held track continues only with a detection it clearly owns: overlap at least this
+#                        much above the detection's overlap with any other live track, and hue closer than that
+#                        neighbour's. Zach's check 2026-12-12: held06 (01ag track 1038) switched between two
+#                        people sitting side by side. Otherwise the held track waits (and can end).
+# Same-spot rejoin (stitching reason "same_spot"): a stationary piece ends (held, or slower than 0.2 m/s
+# over its last 5 s) and a stationary piece starts on the same spot. Long sitters get fully covered by
+# passers-by for more than STITCH_MAX_GAP_S (Zach's check: 01ac track 593 held to 397 s, track 1750 starts
+# 6 s later where it was). Two candidates on the spot = not joined (listed as possible links).
+SAME_SPOT_MAX_M = 0.6  # Sitting's "a couple of feet" (its episode_displacement limit)
+SAME_SPOT_MAX_GAP_S = 30.0  # = OBSTRUCTION_MAX_GAP_S: hidden longer has been wrong in the video checks
+SAME_SPOT_IMAGE = True  # also the same spot in the IMAGE (reason "same_spot_image"), for pieces with no
+#                         ground position: still boxes overlapping >= SAME_SPOT_IMAGE_IOU, within
+#                         SAME_SPOT_MAX_GAP_S, nearest in time and mutual, hue match. Zach's check 2026-12-12
+#                         of the 10 longest (28-30 s hidden): 9 right, 1 wrong (a standing person leaned over
+#                         the sitter); your groups 42 -> 38 person ids
+SAME_SPOT_IMAGE_IOU = 0.5
+SAME_SPOT_IMAGE_TAU = 0.35  # hue limit for same-spot joins only (same_spot_image and same_spot; every other join keeps
+#                             STITCH_TAU). Group test 2026-12-12: colour refused most breaks of long sitters (77), hue
+#                             just over 0.20 (0.21-0.33) because their torso is covered differently in each piece
+#                             (01ab 21 -> 1489: 1.3 s, hue 0.21). Joins passing only this limit are marked loose_hue
+SAME_SPOT_BOX_RATIO = 1.7  # ... and both same-spot joins need the two pieces' box heights within this ratio. Was 1.25 (the
+#                            one wrong same_spot_image join in Zach's third check was a standing person leaning over a seated
+#                            one: 1 of ~33 same-spot joins checked). Zach's check of the hue clips 2026-12-12: all 8 guard
+#                            refusals seen were the same person (ratios 1.30-1.66: a seated person's box grows and shrinks as
+#                            their legs are covered and uncovered), and loose-hue joins 12/12, long-gap ground 5/5 and retry
+#                            joins 3/3 were right -> 1.7
+# Estimated ground points (ground_source "estimated"): people hidden behind people show only their upper
+# body; their distance from the camera comes from their apparent shoulder / head width, fitted per clip on
+# the detections whose ankles are seen (body_geometry.SizeDistanceFit). Written as est_x / est_y /
+# est_sigma_m, never into ground_x / ground_y. Validation 2026-12-12 (01aa, legs hidden on purpose):
+# median 2.4 m, p90 5.3 m: not usable as positions (tracking, counting). But an estimate's error is mostly per
+# person, so two pieces of ONE person agree: Zach's checks 2026-12-12 of 20 joins on estimated points, all 16
+# up to 2.1 m apart right, all 4 from 4.1 m wrong -> used for open / exit joins with the plain reach rule,
+# capped at ESTIMATED_MAX_M.
+ESTIMATED_WIDEN_SIGMA = 0.0  # 0 = the plain reach rule. Zach's check 2026-12-12 of 10 what-if joins: the 7 right
+#                              ones were 0-1.7 m apart, the 3 wrong ones 4.1-9.2 m (allowed only by the widening):
+#                              an estimate's error is mostly per person, so two pieces of one person agree
+ESTIMATED_MAX_M = 2.5  # ... and never joined farther apart than this (right up to 2.1 m, wrong from 4.1 m)
+ESTIMATE_GROUND = True  # write the estimates (and the fit + validation in the report)
+ESTIMATED_IN_STITCHING = True  # True: open / exit joins may use estimated points, reach widened by
+#                                 ESTIMATED_WIDEN_SIGMA x their uncertainty. While False, 4.0 still lists the joins they would
+#                                 add in <clip>_joins_if_estimated.csv (for checking by eye, 4.3)
 CHECK_EVERY_S = 30  # save a check image every N seconds of footage
 MIN_DURATION_S = 5  # skip clips shorter than this (false starts)
+KEEP_AWAKE = True  # True: keep the Mac from sleeping until this finishes (like `caffeinate`); keep it plugged in
+ARCHIVE_PREVIOUS = False  # True: move the clip's previous outputs to detections/archive/ before writing (about
+#                           900 MB per camera per re-run); False: overwrite them (while debugging, 2026-12-12)
 # ===========================================================================
 
 MANIFEST = ROOT / "Data" / "footage_manifest.csv"
@@ -228,6 +300,59 @@ def draw_check(img, dets, study_area, title, out):
     cv2.putText(vis, title, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 0, 0), 6)
     cv2.putText(vis, title, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 255), 2)
     cv2.imwrite(str(out), vis)
+
+
+def estimate_points(df, g, calib, frame_size, clip_fps):
+    """Estimated ground points for untrusted detections (legs hidden), in place: est_x, est_y,
+    est_sigma_m and ground_source "estimated". Fit on this clip's ankle detections, then checked on
+    them with the legs hidden on purpose (body_geometry.validate_estimates). Returns the fit and the
+    validation for the report."""
+    cam = bg.bundle_camera(calib, frame_size)
+    src = df["ground_source"].to_numpy()
+    trusted = src == "ankle"
+    df["est_x"] = df["est_y"] = df["est_sigma_m"] = np.nan
+    est = bg.SizeDistanceFit()
+    fit = est.fit(df[trusted], cam, g[trusted])
+    info = {"fit": fit, "n_untrusted": int((src == "untrusted").sum()), "n_est": 0, "n_clamped": 0, "n_dropped": 0, "val": None}
+    if not fit:
+        return info
+    unt = src == "untrusted"
+    xy = np.full((len(df), 2), np.nan)
+    sig = np.full(len(df), np.nan)
+    xy[unt], _, sig[unt] = bg.estimate_ground(df[unt], cam, est)
+    in_front = np.where(np.isin(src, ["ankle", "box"])[:, None], g, np.nan)
+    xy, info["n_clamped"], info["n_dropped"] = bg.behind_occluders(
+        xy, sig, in_front, df[["x1", "y1", "x2", "y2"]].to_numpy(float), df["frame"].to_numpy(), cam)
+    ok = np.isfinite(xy).all(axis=1)
+    df.loc[ok, "est_x"], df.loc[ok, "est_y"], df.loc[ok, "est_sigma_m"] = xy[ok, 0], xy[ok, 1], sig[ok]
+    df.loc[ok, "ground_source"] = "estimated"
+    info["n_est"] = int(ok.sum())
+    if trusted.sum() >= 2 * bg.EST_MIN_FIT:
+        val, _ = bg.validate_estimates(df[trusted].reset_index(drop=True), cam, g[trusted], df["frame"].to_numpy()[trusted], clip_fps)
+        info["val"] = val[np.isfinite(val.err_m)]
+    return info
+
+
+def estimate_lines(info):
+    """Report lines for the estimated ground points."""
+    if info is None:
+        return ["Estimated ground points: off (ESTIMATE_GROUND = False)"]
+    L = [f"Estimated ground points (legs hidden; est_x / est_y, not used for tracking"
+         + ("" if ESTIMATED_IN_STITCHING else " or stitching") + f"): {info['n_est']} of {info['n_untrusted']} untrusted detections; "
+         f"pushed behind the person in front {info['n_clamped']}, dropped {info['n_dropped']}"]
+    for cue, f in info["fit"].items():
+        L.append(f"  size-distance fit, {cue}: log width_px = {f['a']:.2f} - {f['b']:.2f} log range_m; "
+                 f"residual {f['sigma_log']:.2f} (log; robust), {f['n']} of {f['n_offered']} ankle detections")
+    v = info["val"]
+    if v is not None and len(v):
+        q = lambda e: f"median {e.median():.2f} m, p90 {e.quantile(.9):.2f} m (n {len(e)})"  # noqa: E731
+        L.append(f"  validation (ankle detections, legs hidden on purpose, fit on the other 30-s blocks): {q(v.err_m)}")
+        bands = pd.cut(v.dist_m, [0, 10, 20, np.inf], labels=["0-10 m", "10-20 m", "20+ m"])
+        for b, e in v.err_m.groupby(bands, observed=True):
+            L.append(f"    {b} from the camera: {q(e)}")
+        for fc, e in v.err_m.groupby(v.facing):
+            L.append(f"    {fc}: {q(e)}")
+    return L
 
 
 def clip_frames(row, n_total, clip_fps, step):
@@ -348,7 +473,11 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
         _, path = clip_path(cfg, clip_id)
     except SystemExit as e:
         # re-stitching needs no video once the colour file exists (drive unplugged is fine)
-        if not (REUSE_DETECTIONS and study_area and (out_dir / f"{clip_id}_hue.csv.gz").exists()):
+        if not (
+            REUSE_DETECTIONS
+            and study_area
+            and (out_dir / f"{clip_id}_hue.csv.gz").exists()
+        ):
             raise
         print(f"  {e}: re-stitching from the saved files; check images are not redrawn")
         path = None
@@ -361,8 +490,17 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
         )
         cap.release()
     else:
-        video_size = tuple(study_area["frame_size"])  # same raw pixels as the detections
-        n_total = int(pd.read_csv(out_dir / f"{clip_id}_tracks.csv", usecols=["frame"]).frame.max()) + 1
+        video_size = tuple(
+            study_area["frame_size"]
+        )  # same raw pixels as the detections
+        n_total = (
+            int(
+                pd.read_csv(
+                    out_dir / f"{clip_id}_tracks.csv", usecols=["frame"]
+                ).frame.max()
+            )
+            + 1
+        )
     step = max(1, round(clip_fps / PROCESS_FPS))
     eff_fps = clip_fps / step
     use_from, use_to, i0, last = clip_frames(row, n_total, clip_fps, step)
@@ -412,6 +550,13 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
             hue = measure_hue(path, df)
         else:
             hue = pd.DataFrame(columns=["frame", "det"])
+        # the saved detections may predate a manifest cut: keep only the usable stretch
+        keep = (df["frame"] >= i0) & (df["frame"] <= last)
+        if not keep.all():
+            print(f"  usable stretch: dropping {int((~keep).sum())} saved detections outside frames {i0}-{last}")
+            df = df[keep].reset_index(drop=True)
+            if len(hue) and "frame" in hue:
+                hue = hue[(hue["frame"] >= i0) & (hue["frame"] <= last)].reset_index(drop=True)
         frame_size = video_size
         n_proc = len(range(i0, last + 1, step))
     else:
@@ -435,7 +580,8 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
             "foot_y",
         ]
         + tu.KP_COLS
-        + ["ground_x", "ground_y", "in_study_area", "track_id", "process_fps"]
+        + ["ground_x", "ground_y", "ground_source", "est_x", "est_y", "est_sigma_m", "position_held", "duplicate",
+           "in_study_area", "track_id", "process_fps"]
     )
     joins = pd.DataFrame(columns=tu.STITCH_COLS)
     possible = pd.DataFrame(columns=tu.POSSIBLE_COLS)
@@ -444,38 +590,98 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
         df = pd.DataFrame(columns=cols)
         tracks_n = 0
     else:
-        foot = df[["foot_x", "foot_y"]].to_numpy(float)
+        # the shared foot point (body_geometry.foot_point): ankle, else box bottom unless the pose
+        # shows the body cut off ("untrusted": no ground point)
+        offset, _ = bg.ankle_offset_frac(df)
+        foot, df["ground_source"] = bg.foot_point(df, offset)
         g, R = tu.ground_and_cov(foot, (df.y2 - df.y1).to_numpy(), calib, frame_size)
+        est_info = estimate_points(df, g, calib, frame_size, clip_fps) if ESTIMATE_GROUND else None
+        if est_info is None:
+            df["est_x"] = df["est_y"] = df["est_sigma_m"] = np.nan
+        dh = df.merge(hue, on=["frame", "det"], how="left") if len(hue) else df.copy()
+        sigs = tu.det_signatures(dh)
+        trk_stats, stitch_stats = {}, {}
+        multi = {"held_iou": HELD_IOU_MIN, "held_hue": HELD_HUE_MAX, "held_iou_no_hue": HELD_IOU_NO_HUE,
+                 "start_untrusted": START_UNTRUSTED_TRACKS, "held_iou_margin": HELD_IOU_MARGIN, "swap_hue_max": SWAP_HUE_MAX}
+        df["track_id"], df["position_held"] = tu.run_groundbased(df, g, R, eff_fps, sigs=sigs, stats=trk_stats, multi=multi)
+        df["duplicate"] = False
+        dup_pairs = pd.DataFrame()
+        if DUPLICATES:
+            drop, dup_pairs = tu.find_duplicates(df, df["track_id"].to_numpy(), sigs)
+            if drop.any():  # second pass without the inner detections
+                keep = np.flatnonzero(~drop)
+                trk_stats = {}
+                ids2, held2 = tu.run_groundbased(df.iloc[keep], g[keep], R[keep], eff_fps, sigs=[sigs[i] for i in keep],
+                                                 stats=trk_stats, multi=multi)
+                ids, held = np.full(len(df), -1), np.zeros(len(df), bool)
+                ids[keep], held[keep] = ids2, held2
+                trk_stats["gate_events"] = [(int(keep[r]), tid, why) for r, tid, why in trk_stats.get("gate_events", [])]
+                df["track_id"], df["position_held"], df["duplicate"] = ids, held, drop
+        gate = pd.DataFrame(trk_stats.get("gate_events", []), columns=["row", "track_raw", "why"])
+        gate = gate.assign(frame=df["frame"].to_numpy()[gate.row], det=df["det"].to_numpy()[gate.row],
+                           t_s=df["t_s"].to_numpy()[gate.row]).drop(columns="row")
+        gate.to_csv(out_dir / f"{clip_id}_swap_gate.csv", index=False)
+        dup_pairs.to_csv(out_dir / f"{clip_id}_duplicates.csv", index=False)
+        # held rows take their track's last trusted ground point (and its pixel for the study-area tag)
+        g, tag_px = g.copy(), foot.copy()
+        box_px = df[["foot_x", "foot_y"]].to_numpy(float)
+        order = np.lexsort((df["frame"].to_numpy(), df["track_id"].to_numpy()))
+        last_trusted = {}
+        for i in order:
+            tid = df["track_id"].iat[i]
+            if tid < 0:
+                continue
+            if np.isfinite(g[i]).all():
+                last_trusted[tid] = (g[i].copy(), foot[i].copy())
+            elif df["position_held"].iat[i] and tid in last_trusted:
+                g[i], tag_px[i] = last_trusted[tid]
+        untagged = ~np.isfinite(tag_px).all(axis=1)
+        tag_px[untagged] = box_px[untagged]  # untrusted and not held: tagged by the box bottom (tag only, no ground point)
         df["ground_x"], df["ground_y"] = g[:, 0], g[:, 1]
         df["in_study_area"] = (
-            hu.in_study_area_px(foot, study_area, frame_size) if study_area else np.nan
+            hu.in_study_area_px(tag_px, study_area, frame_size) if study_area else np.nan
         )
-        df["track_id"] = tu.run_groundbased(df, g, R, eff_fps)
         df["track_id_raw"] = df["track_id"]
         if HUE_STITCH and len(hue):
             dh = df.merge(hue, on=["frame", "det"], how="left")
             tracks = tu.track_table(
                 dh, frame_size=frame_size, obstructions=obstructions
             )
-            joins, mapping, possible = tu.stitch(
-                tracks,
-                STITCH_SLACK_M,
-                STITCH_TAU,
+            stitch_kw = dict(
                 max_speed=STITCH_MAX_SPEED_MS,
                 max_gap_s=STITCH_MAX_GAP_S,
                 dist_per_m=STITCH_DIST_PER_M,
                 obst_max_gap_s=OBSTRUCTION_MAX_GAP_S,
                 obst_reach_m=OBSTRUCTION_REACH_M,
                 obst_look_s=OBSTRUCTION_LOOK_S,
+                same_spot_max_m=SAME_SPOT_MAX_M,
+                same_spot_max_gap_s=SAME_SPOT_MAX_GAP_S,
+                same_spot_image=SAME_SPOT_IMAGE,
+                image_iou_min=SAME_SPOT_IMAGE_IOU,
+                same_spot_tau=SAME_SPOT_IMAGE_TAU,
+                same_spot_box_ratio=SAME_SPOT_BOX_RATIO,
             )
+            joins, mapping, possible = tu.stitch(
+                tracks, STITCH_SLACK_M, STITCH_TAU, use_estimated=ESTIMATED_IN_STITCHING,
+                estimated_widen=ESTIMATED_WIDEN_SIGMA, estimated_max_m=ESTIMATED_MAX_M, stats=stitch_stats, **stitch_kw
+            )
+            if ESTIMATE_GROUND and not ESTIMATED_IN_STITCHING:  # what the estimates would add, for checking by eye
+                j_est = tu.stitch(tracks, STITCH_SLACK_M, STITCH_TAU, use_estimated=True,
+                                  estimated_widen=ESTIMATED_WIDEN_SIGMA, estimated_max_m=ESTIMATED_MAX_M, **stitch_kw)[0]
+                j_est = j_est[j_est.estimated].rename(columns={"from_id": "from_raw", "to_id": "to_raw"})
+                j_est.to_csv(out_dir / f"{clip_id}_joins_if_estimated.csv", index=False)
             df["track_id"] = [
                 mapping.get(t, t) if t >= 0 else -1 for t in df.track_id_raw
             ]
             joins.insert(0, "track_id", [mapping.get(t, t) for t in joins.from_id])
             joins = joins.rename(columns={"from_id": "from_raw", "to_id": "to_raw"})
             possible.insert(0, "to_track", [mapping.get(t, t) for t in possible.to_id])
-            possible.insert(0, "from_track", [mapping.get(t, t) for t in possible.from_id])
-            possible = possible.rename(columns={"from_id": "from_raw", "to_id": "to_raw"})
+            possible.insert(
+                0, "from_track", [mapping.get(t, t) for t in possible.from_id]
+            )
+            possible = possible.rename(
+                columns={"from_id": "from_raw", "to_id": "to_raw"}
+            )
         df["process_fps"] = eff_fps
         tracks_n = df[df.track_id >= 0].track_id.nunique()
     run_s = time.perf_counter() - t_start
@@ -483,8 +689,8 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
     chk_dir.mkdir(parents=True, exist_ok=True)
     for f in (out_csv, out_rep, out_joins, out_possible) + (
         () if REUSE_DETECTIONS else (out_hue,)
-    ):  # keep the previous run
-        if f.exists():
+    ):  # keep the previous run (ARCHIVE_PREVIOUS)
+        if f.exists() and ARCHIVE_PREVIOUS:
             (out_dir / "archive").mkdir(exist_ok=True)
             shutil.move(
                 str(f),
@@ -505,7 +711,9 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
     # ---- check images (re-read the chosen frames, draw with the final track ids) ----
     check_every = max(1, round(CHECK_EVERY_S * clip_fps))
     check_frames = (
-        [f for f in range(i0, last + 1, step) if f % check_every == 0] if path is not None else []
+        [f for f in range(i0, last + 1, step) if f % check_every == 0]
+        if path is not None
+        else []
     )
     cap = cv2.VideoCapture(str(path)) if path is not None else None
     for f in check_frames:
@@ -536,6 +744,11 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
         else "none"
     )
     obst_j = joins[joins.reason == "obstruction"] if len(joins) else joins
+    n_amb = int(possible.obstruction.astype(str).str.startswith("same_spot").sum()) if len(possible) else 0
+    p_if = out_dir / f"{clip_id}_joins_if_estimated.csv"
+    n_if = len(pd.read_csv(p_if)) if (p_if.exists() and not ESTIMATED_IN_STITCHING and len(df)) else None
+    src_n = df["ground_source"].value_counts() if len(df) else pd.Series(dtype=int)
+    held_n = int(df["position_held"].astype(bool).sum()) if len(df) else 0
     L = [
         f"4.0 process footage: {clip_id}  ({TODAY})",
         "",
@@ -573,8 +786,27 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
             if len(obst_j)
             else "Hidden behind obstructions: no joins"
         ),
-        f"Possible links (hidden {OBSTRUCTION_MAX_GAP_S:g}-{OBSTRUCTION_LOOK_S:g} s behind an obstruction, not joined): "
-        f"{len(possible)}, of which {int((possible.confidence >= 0.5).sum()) if len(possible) else 0} with confidence >= 0.5",
+        f"Possible links (hidden {OBSTRUCTION_MAX_GAP_S:g}-{OBSTRUCTION_LOOK_S:g} s behind an obstruction, or two pieces on one spot; not joined): "
+        f"{len(possible)}, of which {int((possible.confidence >= 0.5).sum()) if len(possible) else 0} with confidence >= 0.5; "
+        f"same_spot ambiguous: {n_amb}",
+        f"Same-spot rejoins (stationary, within {SAME_SPOT_MAX_M:g} m and {SAME_SPOT_MAX_GAP_S:g} s): "
+        f"{int((joins.reason == 'same_spot').sum()) if len(joins) else 0}"
+        + (f"; in the image (boxes overlapping >= {SAME_SPOT_IMAGE_IOU:g}): {int((joins.reason == 'same_spot_image').sum()) if len(joins) else 0}"
+           if SAME_SPOT_IMAGE else "")
+        + (f"; passing only the same-spot hue limit {SAME_SPOT_IMAGE_TAU:g}: {int(joins.loose_hue.sum()) if len(joins) else 0}; "
+           f"refused by the box-height guard {SAME_SPOT_BOX_RATIO:g}: {stitch_stats.get('box_guard_refused', 0) if len(df) else 0}"),
+        (f"Held exclusivity: {trk_stats.get('n_held_refused', 0) if len(df) else 0} held continuations refused "
+         f"(a neighbour's box overlapped the detection within {HELD_IOU_MARGIN:g}: "
+         f"{trk_stats.get('n_held_refused_why', {}).get('margin', 0) if len(df) else 0}; "
+         f"its hue was closer: {trk_stats.get('n_held_refused_why', {}).get('hue', 0) if len(df) else 0})"
+         if HELD_IOU_MARGIN is not None else "Held exclusivity: off"),
+        (f"Swap gating: tracks waited instead of taking their best detection {len(gate)} times "
+         f"({', '.join(f'{k} {v}' for k, v in gate.why.value_counts().items()) or 'none'}); duplicates dropped: "
+         f"{int(df['duplicate'].sum())} detections in {len(dup_pairs)} track pairs" if len(df) else "Swap gating: -"),
+        "Ground source: " + ", ".join(f"{k} {v} ({v / max(1, len(df)):.0%})" for k, v in src_n.items())
+        + f"; held {held_n} ({held_n / max(1, len(df)):.0%})",
+        *(estimate_lines(est_info) if len(df) else []),
+        *([f"Joins the estimated points would add (not made; {p_if.name}): {n_if}"] if n_if is not None else []),
         (
             f"Track length: median {dur.median():.1f} s, max {dur.max():.1f} s"
             if len(dur)
@@ -643,4 +875,5 @@ def main():
 
 
 if __name__ == "__main__":
+    keep_awake(KEEP_AWAKE)
     main()

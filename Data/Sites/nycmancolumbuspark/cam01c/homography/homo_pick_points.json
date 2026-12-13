@@ -1,0 +1,152 @@
+{
+ "camera_position_id": "cam01c",
+ "clip_id": "nycmancolumbuspark_20261202_cam01c_01aa",
+ "time_s": 450.0,
+ "reference_frame": "reference_frame.png",
+ "frame_size": [
+  2704,
+  1520
+ ],
+ "undistorted": true,
+ "lens_profile": "gopro_hero5black_2p7k169_wide_48fps",
+ "new_K": [
+  [
+   945.2450515677408,
+   0.0,
+   1359.2337041806625
+  ],
+  [
+   0.0,
+   943.2343361648175,
+   746.4920849241977
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "points": [
+  {
+   "name": "A",
+   "pixel": [
+    1583.0,
+    742.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "B",
+   "pixel": [
+    1853.0,
+    676.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "C",
+   "pixel": [
+    2579.0,
+    568.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "D",
+   "pixel": [
+    2702.0,
+    526.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "E",
+   "pixel": [
+    2183.0,
+    473.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "F",
+   "pixel": [
+    1819.0,
+    367.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "G",
+   "pixel": [
+    1939.0,
+    358.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "H",
+   "pixel": [
+    1205.0,
+    397.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "I",
+   "pixel": [
+    1177.0,
+    366.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "J",
+   "pixel": [
+    1877.0,
+    1179.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "K",
+   "pixel": [
+    1882.0,
+    1148.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "L",
+   "pixel": [
+    2593.0,
+    778.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "M",
+   "pixel": [
+    2620.0,
+    778.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "N",
+   "pixel": [
+    1765.0,
+    877.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "O",
+   "pixel": [
+    1787.0,
+    894.0
+   ],
+   "use": "fit"
+  }
+ ],
+ "skipped": []
+}

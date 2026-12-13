@@ -48,7 +48,7 @@ Site settings (CRS, footage folder, cameras and their lens profiles) live in
   "crs": "local",
   "dataset_root": "AffordanceVideos/raw_video/nycmancolumbuspark",
   "cameras": {
-    "cam01": {"lens_profile": "gopro_hero5black_2p7k169_medium_60fps.json"}
+    "cam01a": {"lens_profile": "gopro_hero5black_2p7k169_medium_60fps.json"}
   }
 }
 ```
@@ -63,7 +63,7 @@ WILDTRACK's `site.json` also has `frames_subdir`, `calib_name` and `view_num` fo
 
 ```
 raw_video/{site}/{YYYYMMDD}/{camera}/{site}_{YYYYMMDD}_{camera}_{NN}{cc}.mp4
-raw_video/nycmancolumbuspark/20261123/cam01/nycmancolumbuspark_20261123_cam01_02aa.mp4
+raw_video/nycmancolumbuspark/20261123/cam01a/nycmancolumbuspark_20261123_cam01a_02aa.mp4
 ```
 - `site`: short lowercase id, matches a folder in `Data/Sites/`
 - `camera`: camera position id. **Move the camera → new id.**
@@ -83,13 +83,13 @@ pipeline reads it to know what each clip is. Opens in Excel/Numbers; git tracks 
 
 | Field | Example | Why |
 |---|---|---|
-| `clip_id` | `nycmancolumbuspark_20261123_cam01_02aa` | Key every output is tagged with |
-| `filename` | `nycmancolumbuspark/20261123/cam01/…_02aa.mp4` | File under `raw_video/` (or folder for image sequences) |
+| `clip_id` | `nycmancolumbuspark_20261123_cam01a_02aa` | Key every output is tagged with |
+| `filename` | `nycmancolumbuspark/20261123/cam01a/…_02aa.mp4` | File under `raw_video/` (or folder for image sequences) |
 | `site_id` | `nycmancolumbuspark` | Links to `Data/Sites/nycmancolumbuspark/` |
-| `camera_position_id` | `cam01` | Links to that camera's calibration |
+| `camera_position_id` | `cam01a` | Links to that camera's calibration |
 | `date`, `start_time`, `end_time` | `2026-11-08`, `14:00`, `15:00` | Include timezone if not NYC |
 | `day_of_week`, `holiday_or_event` | `Sat`, ` ` | Weekday vs weekend behaves differently |
-| `device`, `lens`, `lens_mode` | `GoPro HERO5 Black`, , `medium` | Must match the camera's `lens_profile` in `site.json` |
+| `device`, `lens`, `lens_mode` | `GoPro HERO5 Black`, , `medium` | From the camera's `lens_profile` in `site.json`, or its plain `lens_mode` until a profile is chosen |
 | `camera_height_m`, `camera_angle` | `3.2`, `30°` | From calibration; affects pose reliability |
 | `mount` | `tripod` / `window` / `tree` | Diversity of viewpoints for training |
 | `fps`, `resolution` | `30`, `1920x1080` | |
@@ -167,7 +167,7 @@ Using the bundle in code:
 ```python
 from project_config import load_calibration      # Detection/calibration on sys.path for the next line
 from homography_utils import apply_homography
-calib = load_calibration("cam01", site="nycmancolumbuspark")
+calib = load_calibration("cam01a", site="nycmancolumbuspark")
 ground_xy = apply_homography(points_px, calib, frame_size=(w, h))
 ```
 `apply_homography` rescales pixels from the frame's resolution to the bundle's, undistorts

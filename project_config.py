@@ -157,3 +157,22 @@ def clip_path(cfg, clip_id=None):
         f"Clip file not found on the drive: {row['filename']}"
         + (f" (several matches: {hits})" if hits else "")
     )
+
+
+def keep_awake(on=True):
+    """Keep the Mac awake while this script runs (same as running it under `caffeinate -is`).
+    Starts macOS `caffeinate` tied to this process, so it stops by itself when the script ends
+    or crashes. The display may still sleep. Note: -s only holds while on power; on battery,
+    or with the lid closed and no external display, the Mac can still sleep."""
+    import os
+    import shutil
+    import subprocess
+
+    if not on:
+        return None
+    if not shutil.which("caffeinate"):
+        print("[keep awake] caffeinate not found (not a Mac?): running without it")
+        return None
+    proc = subprocess.Popen(["caffeinate", "-i", "-s", "-w", str(os.getpid())])
+    print("[keep awake] on: the Mac won't sleep until this script finishes (keep it plugged in)")
+    return proc

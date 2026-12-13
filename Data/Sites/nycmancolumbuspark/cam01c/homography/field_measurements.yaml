@@ -1,4 +1,5 @@
-camera_position_id: cam01
+camera_position_id: cam01c
+# Copied from cam01a on 2026-12-09: same ground features, camera moved slightly. Pick the same letters on the same features; skip (s) any not visible.
 date_measured: 2026-11-25   # day the tape measurements were taken
 units: m
 
@@ -23,11 +24,16 @@ measurements:           # from point -> to point = metres
   - {from: J, to: K, m: 0.12}
   - {from: L, to: M, m: 0.12}
   - {from: N, to: O, m: 0.12}
-  - {from: P, to: Q, m: 0.12} 
         #between benches
   - {from: B, to: C, m: 5.12}
   - {from: B, to: E, m: 5.27}
   - {from: B, to: F, m: 8.39}
+        #bench-left1 to bench-left2: NOT tape. Ground distances from cam01a's calibration (v8, held-out 7 cm),
+        #same letters as cam01a. Accurate to about 10-20 cm.
+  - {from: A, to: H, m: 7.944}
+  - {from: A, to: I, m: 9.685}
+  - {from: B, to: H, m: 8.042}
+  - {from: B, to: I, m: 9.736}
 
 
 paving_hexagon:         # reference size of the hexagonal pavers (check units)

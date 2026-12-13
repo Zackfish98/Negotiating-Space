@@ -10,9 +10,10 @@ ground points from body_geometry.ground_points; without them they stay NaN.
     f = REGISTRY["speed_median"]
     value = f["fn"](frames, ctx)
 
-Scales follow features.csv: track (whole track), window (a slice of a track's frames,
-04 picks window_s per rule), episode (merged windows that meet a rule; built in 04),
-segment (not defined yet).
+Scales follow features.csv: track (whole track), window (a slice of a track's frames; 7.1
+picks window_s per rule), episode (merged windows that meet a rule; built in 7.1), segment (a
+stretch of one track bounded by episodes or track ends, e.g. the approach before an episode or
+the stretch after it; built in 7.3). Track-scale functions also run on a segment's frames.
 """
 import math
 import warnings
@@ -121,7 +122,7 @@ def measure_frames(track, fps, cam=None):
     """Per-frame measurements for one track (rows sorted by frame). Adds:
     t_s, sx, sy (smoothed ground position, m), speed (m/s), in_stop, moving,
     hip_angle (deg), knee_angle_l / knee_angle_r (deg), and with a camera model:
-    torso_offset (deg), facing_x/y (unit vector), head_h (m), standing_ref (m), hip_gx/gy_stand and _seat (m)."""
+    torso_offset (deg), facing_x/y (unit vector), head_h (m), shoulder_h (m), standing_ref (m), hip_gx/gy_stand and _seat (m)."""
     f = track.sort_values("frame").copy()
     f["t_s"] = f["frame"] / fps
     t = f["t_s"].to_numpy()
@@ -159,7 +160,7 @@ def measure_frames(track, fps, cam=None):
         f["hip_angle"] = np.nanmean(np.column_stack([_angle(ls, lh, lk), _angle(rs, rh, rk)]), axis=1)
     f["knee_angle_l"], f["knee_angle_r"] = _angle(lh, lk, la), _angle(rh, rk, ra)
 
-    for c in ("torso_offset", "facing_x", "facing_y", "head_h", "standing_ref", "hip_gx_stand", "hip_gy_stand", "hip_gx_seat", "hip_gy_seat"):
+    for c in ("torso_offset", "facing_x", "facing_y", "head_h", "shoulder_h", "standing_ref", "hip_gx_stand", "hip_gy_stand", "hip_gx_seat", "hip_gy_seat"):
         f[c] = np.nan
     if cam is None:
         return f
@@ -189,6 +190,9 @@ def measure_frames(track, fps, cam=None):
     # frame: median over earlier frames that are upright with visible ankles (>= bg.MIN_REF_FRAMES)
     if "position_x" in f:
         f["head_h"] = cam.point_height(bg.head_pixels(f), f[["position_x", "position_y"]].to_numpy(dtype=float))
+        # shoulder height (m): shoulder midpoint above the ground point, as head_h (bg.mid: the
+        # confident shoulder alone if only one is confident, as head_pixels does for eyes / ears)
+        f["shoulder_h"] = cam.point_height(bg.mid(ls, rs), f[["position_x", "position_y"]].to_numpy(dtype=float))
         ref_ok = (f["hip_angle"] >= bg.UPRIGHT_HIP_DEG).to_numpy() & ~np.isnan(bg.mid(la, ra)[:, 0]) & f["head_h"].notna().to_numpy()
         h = f["head_h"].to_numpy()
         ref = np.full(len(f), np.nan)
@@ -324,8 +328,15 @@ def torso_heading_alignment(frames, ctx):
 
 @feature("route_similarity", scale="track")
 def route_similarity(frames, ctx):
-    """Similarity of the path to the nearest reviewed Traveling_Through route cluster"""
-    return not_available("route_similarity", "Needs reviewed Traveling_Through route clusters, which don't exist yet.")
+    """Similarity of the path to traveler routes from the camera position's route map (7.2, built from Traveling Through tracks at >= 0.8 confidence computed without the route signal); a degree 0-1 (changed 2026-12-11, approved by Zach)
+
+    ctx["route_map"] is a route_map.RouteMap (7.2). Works on a whole track or any slice of one
+    (an approach or an after-segment). 5.0 and 7.1 have no route map in ctx, so it stays unknown
+    there and the map can't feed on itself; 7.3 loads it."""
+    rm = ctx.get("route_map")
+    if rm is None:
+        return not_available("route_similarity", "No route map in this step (built by Naming_Behaviors/7.2, read in 7.3).")
+    return rm.similarity(_inside(frames))
 
 
 @feature("initial_cue", scale="track")
@@ -340,7 +351,7 @@ def mobility_device(frames, ctx):
     return not_available("mobility_device", "Needs an object detector trained for wheelchairs and scooters.")
 
 
-# ================= window scale (04 slices windows of each rule's window_s) =================
+# ================= window scale (7.1 slices windows of each rule's window_s) =================
 @feature("hip_angle_window", scale="window")
 def hip_angle_window(frames, ctx):
     """Median shoulder-hip-knee angle in the window (mean of left and right, confident keypoints only); ~180 = upright
@@ -377,13 +388,40 @@ def height_ratio_to_standing(frames, ctx):
     return h / ref if ref > 0 else math.nan
 
 
+@feature("shoulder_height_ratio_local", scale="window")
+def shoulder_height_ratio_local(frames, ctx):
+    """Window median shoulder height (m, shoulder midpoint above the person's ground point, through the camera model) divided by the typical shoulder height of upright people (hip angle >= 160, ankle visible) at that spot, from the camera position's height map (radius widens until enough people); NaN without a map
+
+    ctx["height_map"] is a height_map.HeightMap (built by 7.0). The spot is the window's median
+    position_x/y; the reference is looked up there."""
+    hm = ctx.get("height_map")
+    if hm is None:
+        return not_available("shoulder_height_ratio_local", "No height map for this camera position: run Naming_Behaviors/7.0_assemble_day_and_references.py.")
+    if not len(frames) or "shoulder_h" not in frames:
+        return math.nan
+    h = _nanmedian(frames["shoulder_h"])
+    ref = hm.lookup(_nanmedian(frames["position_x"]), _nanmedian(frames["position_y"]))[0]
+    return h / ref if ref > 0 and not math.isnan(h) else math.nan
+
+
+@feature("visible_leg_count", scale="window")
+def visible_leg_count(frames, ctx):
+    """Number of legs (0-2) with confident hip, knee and ankle in at least half the window's frames
+
+    A leg's knee angle (hip-knee-ankle) exists only where all three are confident."""
+    if not len(frames):
+        return math.nan
+    n = len(frames)
+    return sum(int(frames[c].notna().sum() >= 0.5 * n) for c in ("knee_angle_l", "knee_angle_r"))
+
+
 @feature("support_contact", scale="window")
 def support_contact(frames, ctx):
     """Whether the person rests weight on something: none / object / surface"""
     return not_available("support_contact", "Needs object detection and a site-surfaces layer.")
 
 
-# ================= episode scale (episodes are built in 04 from each rule) =================
+# ================= episode scale (episodes are built in 7.1 from each rule) =================
 @feature("posture_duration", scale="episode")
 def posture_duration(frames, ctx):
     """Length of a continuous episode meeting the behavior's required conditions; recorded as output, no cap
@@ -393,7 +431,8 @@ def posture_duration(frames, ctx):
 
 
 def _meets_hip(a, cond):
-    """True where hip angles meet a rule's hip_angle_window condition {op, value}."""
+    """True where values meet a condition {op, value} (no tolerance): the rule's hip_angle_window
+    condition, or its fallback on the shoulder ratio. NaN never meets."""
     op, v = cond["op"], cond["value"]
     if op == "between":
         return (a >= v[0]) & (a <= v[1])
@@ -404,16 +443,36 @@ def _meets_hip(a, cond):
     raise ValueError(op)
 
 
+def _holds(frames, ctx):
+    """(holds, known) per frame. A frame holds the posture if its hip angle meets the rule's hip
+    condition, or, when its hip angle is unknown, if its shoulder ratio (shoulder_h / the height
+    map's reference at its position) meets the rule's fallback condition
+    (ctx["fallback_condition"], ctx["height_map"]; skipped if either is missing). known = the
+    frame has a hip angle or, for the fallback, a shoulder ratio."""
+    a = frames["hip_angle"].to_numpy(float)
+    known = ~np.isnan(a)
+    holds = np.asarray(_meets_hip(pd.Series(a), ctx["hip_condition"]), bool) & known
+    fb, hm = ctx.get("fallback_condition"), ctx.get("height_map")
+    if fb is not None and hm is not None and "shoulder_h" in frames and len(frames):
+        r = hm.frame_ratios(frames)
+        use = ~known & ~np.isnan(r)
+        holds[use] = np.asarray(_meets_hip(pd.Series(r[use]), fb), bool)
+        known = known | use
+    return holds, known
+
+
 @feature("posture_hold_ratio", scale="episode")
 def posture_hold_ratio(frames, ctx):
     """Share of episode frames meeting the behavior's hip-angle condition
 
-    ctx["hip_condition"] is the rule's hip_angle_window condition (op, value). Frames
-    without a confident hip angle are left out of the share; NaN if none have one."""
-    a = frames["hip_angle"].dropna()
-    if not len(a):
+    ctx["hip_condition"] is the rule's hip_angle_window condition (op, value). Where a frame's
+    hip angle is unknown and the rule has a fallback (ctx["fallback_condition"], with the height
+    map in ctx), the frame's shoulder ratio is tested against the fallback instead. Frames with
+    neither are left out of the share; NaN if none have one."""
+    if not len(frames):
         return math.nan
-    return float(_meets_hip(a, ctx["hip_condition"]).mean())
+    holds, known = _holds(frames, ctx)
+    return float(holds[known].mean()) if known.any() else math.nan
 
 
 @feature("episode_displacement", scale="episode", experimental=True)
@@ -422,20 +481,43 @@ def episode_displacement(frames, ctx):
 
     Hip midpoint projected to the ground from an assumed hip height (seated 0.5 m when the
     rule's hip condition tops out below SEATED_HIP_MAX_DEG, else standing 0.9 m), over the
-    episode's frames that meet the hip condition, smoothed like the track (rolling median
-    of SMOOTH_N). Start = the first such frame. NaN with fewer than 2 such frames.
+    episode's frames that hold the posture (_holds: the hip condition, or the shoulder-ratio
+    fallback where the hip angle is unknown), smoothed like the track (rolling median of
+    SMOOTH_N). Where a holding frame's hips aren't visible, the track's ground position
+    (position_x/y) stands in; episode_displacement_source says which were used. Start = the
+    first holding frame. NaN with fewer than 2 such frames.
 
     TABLED (Zach, 2026-11-15): the max drifts past 0.6 m on long standing stops (WILDTRACK
     track 147: 0.96 m over 125 s). Kept as is until more footage settles the definition."""
+    p, _ = _displacement_points(frames, ctx)
+    if len(p) < 2:
+        return math.nan
+    p = pd.DataFrame(p).rolling(SMOOTH_N, center=True, min_periods=1).median().to_numpy()
+    return float(np.hypot(*(p - p[0]).T).max())
+
+
+def _displacement_points(frames, ctx):
     cond = ctx["hip_condition"]
     top = cond["value"][1] if cond["op"] == "between" else (cond["value"] if cond["op"] in ("<", "<=") else math.inf)
     which = "seat" if top < SEATED_HIP_MAX_DEG else "stand"
-    f = frames[_meets_hip(frames["hip_angle"], cond)]
-    p = f[[f"hip_gx_{which}", f"hip_gy_{which}"]].dropna()
-    if len(p) < 2:
-        return math.nan
-    p = p.rolling(SMOOTH_N, center=True, min_periods=1).median().to_numpy()
-    return float(np.hypot(*(p - p[0]).T).max())
+    if not len(frames):
+        return np.empty((0, 2)), np.array([], object)
+    holds, _ = _holds(frames, ctx)
+    f = frames[holds]
+    hip = f[[f"hip_gx_{which}", f"hip_gy_{which}"]].to_numpy(float)
+    gnd = f[["position_x", "position_y"]].to_numpy(float)
+    use_hip = ~np.isnan(hip).any(1)
+    p = np.where(use_hip[:, None], hip, gnd)
+    src = np.where(use_hip, "hip", "ground")
+    ok = ~np.isnan(p).any(1)
+    return p[ok], src[ok]
+
+
+def episode_displacement_source(frames, ctx):
+    """Which positions episode_displacement used: "hip", "ground", "mixed" or "none"."""
+    _, src = _displacement_points(frames, ctx)
+    kinds = set(src.tolist())
+    return "none" if not kinds else (kinds.pop() if len(kinds) == 1 else "mixed")
 
 
 @feature("seat_context", scale="episode")

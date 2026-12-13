@@ -1,0 +1,77 @@
+{
+  "behavior": "leaning",
+  "version": 1, "status": "draft", "created": "2026-12-12", "updated": "2026-12-12",
+  "profile": "Obsidian Vault/BP) Leaning.md",
+  "scope": "individual",
+  "window_s": 5,
+  "episodes": {"merge_windows": true, "min_duration_s": 8, "max_duration_s": null, "output_duration": true},
+  "conditions": [
+    {"any_of": [
+      {"feature": "leg_tilt_window", "op": ">=", "value": 15, "tolerance": 5,
+       "basis": {"type": "words", "text": "legs not directly vertical when stationary; which direction does not matter; a lean of 15-20 degrees is an initial cue"},
+       "threshold_source": "deliberated", "threshold_note": "against the camera model's true vertical at that spot; fades across 10-20; improved in training"},
+      {"feature": "torso_tilt_window", "op": ">=", "value": 15, "tolerance": 5,
+       "basis": {"type": "words", "text": "torso similarly bent from normal standing position"},
+       "threshold_source": "deliberated", "threshold_note": "same as the legs; an upright torso is within ~10 deg; improved in training"}
+     ],
+     "role": "required",
+     "any_of_note": "either tilt cue passes; confidence from the stronger one"},
+    {"feature": "balance_offset", "op": ">", "value": 0.05, "tolerance": 0.03, "role": "required",
+     "basis": {"type": "words", "text": "would not otherwise be able to support themselves if an object was not there; a body not being able to support itself stationary in a prolonged position"},
+     "threshold_source": "deliberated",
+     "threshold_note": "past the ankles plus a foot-length allowance (no toe/heel keypoints); ~8 cm on an average adult, clears keypoint jitter; forearm leans on railings land near the edge at medium confidence; improved in training",
+     "fallback": {"all_of": [
+        {"feature": "torso_tilt_window", "op": ">=", "value": 15, "tolerance": 5},
+        {"feature": "support_contact", "op": "==", "value": ["object", "surface"], "tolerance": 0}
+       ],
+       "confidence_cap": 0.5,
+       "basis": {"type": "words", "text": "when the feet are hidden, torso tilt plus contact stand in; training will help understand it"},
+       "threshold_source": "deliberated",
+       "threshold_note": "cap below Sitting/Standing's 0.7: without the balance check a lean can't be told from a hunch; inert until support_contact can see rails, walls and planters"}},
+    {"feature": "episode_displacement", "op": "<=", "value": 0.6, "tolerance": 0.2, "role": "required",
+     "basis": {"type": "words", "text": "stationary; the same rule for moving position as sitting and standing"},
+     "threshold_source": "deliberated", "threshold_note": "a couple of feet from episode start; measured from body, not box"},
+    {"feature": "posture_duration", "op": ">=", "value": 8, "tolerance": 0, "role": "required",
+     "basis": {"type": "words", "text": "a bit more of a settle; we can get more nuanced later"},
+     "threshold_source": "deliberated", "threshold_note": "longer than Sitting/Standing's 5 s"},
+    {"feature": "posture_hold_ratio", "op": ">=", "value": 0.7, "tolerance": 0.1, "role": "supporting",
+     "basis": {"type": "words", "text": "held in that position over time"},
+     "threshold_source": "deliberated", "threshold_note": "the posture condition here is the tilt cue"},
+    {"feature": "support_contact", "op": "==", "value": ["object", "surface"], "tolerance": 0, "role": "supporting",
+     "basis": {"type": "words", "text": "without having to rely on tagging the objects themselves; the object only confirms"},
+     "threshold_source": "deliberated"}
+  ],
+  "exclusions": [
+    {"feature": "mobility_device", "op": "==", "value": ["wheelchair", "bicycle", "scooter"],
+     "basis": {"type": "words", "text": "none of these would count"},
+     "threshold_note": "canes and walkers left to training: the rate of the movement and body position will be more of a cue"},
+    {"feature": "person_support", "op": "==", "value": true,
+     "basis": {"type": "words", "text": "leaning on another person does not count"},
+     "threshold_note": "about 0.5 m, touching distance; starting value, we will see"},
+    {"when": "hip_angle_window < 125 and folded_leg_count >= 1",
+     "basis": {"type": "words", "text": "sliding deep down a wall is in the sitting position"},
+     "threshold_note": "Sitting's edge; bent knees required so a deep forward lean on a low railing (hips past 125, legs straight) is not excluded"}
+  ],
+  "confusions": [
+    {"looks_like": "sitting", "name": "not_complete_sit", "when": "hip_angle_window between 125 and 160 and folded_leg_count >= 1", "action": "flag",
+     "note": "if someone's bum is being used as the support it is sitting; perches inferred from hip and knee bend"},
+    {"looks_like": "standing", "name": "hunch", "when": "tilt cue passes and balance_offset within tolerance of 0.05", "action": "flag",
+     "note": "tilted but the weight is barely past the feet"}
+  ],
+  "flags": [
+    {"name": "hidden_legs", "when": "leaning and visible_leg_count < 2", "note": "feet hidden; fallback used if available; lower confidence; review"},
+    {"name": "fallback_used", "when": "balance_offset unknown and fallback passes", "note": "confidence capped at 0.5; review"}
+  ],
+  "outputs": ["posture_duration"],
+  "confidence": {"required_all": true, "supporting_weight": 0.5},
+  "needs_features": ["leg_tilt_window", "torso_tilt_window", "balance_offset", "person_support", "episode_displacement", "posture_duration", "posture_hold_ratio", "support_contact", "mobility_device", "hip_angle_window", "folded_leg_count", "visible_leg_count"],
+  "notes": [
+    "any_of is an addition to the base schema: a required group where one member must pass (the two tilt cues)",
+    "fallback here uses all_of (two features together), extending Sitting/Standing's single-feature fallback",
+    "exclusions may use a 'when' expression (like confusions) when two features decide together",
+    "all tilt is measured against the camera model's true vertical, the same correction as the shoulder fallback",
+    "leans toward or away from the camera are mostly invisible in 2D; a 3D lift of the pose would recover them",
+    "purpose: catch times when someone could potentially use a seat but doesn't have one; tagged regardless of setting, the context of the place is incorporated in the analysis after 8.0",
+    "Sitting's leaning look-alike is to be replaced by a 'not complete sit' flag (separate revision, Sitting v4)"
+  ]
+}

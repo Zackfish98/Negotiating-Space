@@ -1,0 +1,5 @@
+{"name": "behavior_switch", "type": "rule", "status": "draft",
+ "perception": ["detection", "tracking", "pose", "homography"],
+ "features_needed": ["speed_median", "route_similarity", "enters_site"],
+ "builds_on": ["traveling_through", "standing", "sitting"],
+ "outputs": {"simplified": "rules.json", "neural": null}}

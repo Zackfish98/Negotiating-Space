@@ -1,9 +1,9 @@
 {
   "behavior": "sitting",
-  "version": 2,
+  "version": 3,
   "status": "draft",
   "created": "2026-11-15",
-  "updated": "2026-11-15",
+  "updated": "2026-12-11",
   "profile": "Obsidian Vault/BP) Sitting.md",
   "scope": "individual",
   "window_s": 5,
@@ -11,7 +11,11 @@
   "conditions": [
     {"feature": "hip_angle_window", "op": "between", "value": [30, 125], "tolerance": 10, "role": "required",
      "basis": {"type": "words", "text": "hips compressed; 120/130 the limit; below 90 to 60 or 30 is a squat"},
-     "threshold_source": "deliberated", "threshold_note": "split 120-130 at 125; tolerance fades across 115-135 toward leaning"},
+     "threshold_source": "deliberated", "threshold_note": "split 120-130 at 125; tolerance fades across 115-135 toward leaning",
+     "fallback": {"feature": "shoulder_height_ratio_local", "op": "<=", "value": 0.8, "tolerance": 0.05, "confidence_cap": 0.7,
+       "basis": {"type": "words", "text": "shoulders at a point significantly lower than someone who is standing; standing as a reference"},
+       "threshold_source": "deliberated",
+       "threshold_note": "seated shoulders ~0.65-0.7 of standing; fade lets stools and ledges fade out; cap 0.7 starting point, tuned in annotation"}},
     {"feature": "episode_displacement", "op": "<=", "value": 0.6, "tolerance": 0.2, "role": "required",
      "basis": {"type": "words", "text": "stationary trait; shifting is a matter of a couple of feet"},
      "threshold_source": "deliberated", "threshold_note": "a couple of feet ~0.6 m from episode start; measured from body (hip midpoint), not box bottom"},
@@ -45,15 +49,18 @@
   "flags": [
     {"name": "squat_no_seat", "when": "sitting and seat_context == none", "note": "someone wants to sit but there is no infrastructure; review before images are removed"},
     {"name": "ground_sitting", "when": "sitting and seat_context == ground", "note": "lawn as infrastructure; review before images are removed"},
-    {"name": "hidden_legs", "when": "sitting judged by height_ratio_to_standing without visible knees", "note": "review"}
+    {"name": "hidden_legs", "when": "sitting and visible_leg_count < 2", "note": "one or both legs not visible (hidden feet count); lower confidence; review"}
   ],
   "outputs": ["posture_duration", "seat_context"],
   "confidence": {"required_all": true, "supporting_weight": 0.5},
-  "needs_features": ["hip_angle_window", "episode_displacement", "posture_duration", "folded_leg_count", "posture_hold_ratio", "height_ratio_to_standing", "seat_context", "initial_cue", "mobility_device"],
+  "needs_features": ["hip_angle_window", "episode_displacement", "posture_duration", "folded_leg_count", "posture_hold_ratio", "height_ratio_to_standing", "seat_context", "initial_cue", "mobility_device", "shoulder_height_ratio_local", "visible_leg_count"],
   "notes": [
     "flags, episodes and outputs are additions to the base schema (flags as in Traveling_Through)",
     "seat_context only separates furniture from unknown until a sit-able surfaces layer exists",
     "mobility_device needs a custom-trained detector (COCO has bicycle but not wheelchair or scooter)",
-    "hip-midpoint ground projection method to settle in 5.0 features"
+    "hip-midpoint ground projection method to settle in 5.0 features",
+    "fallback is an addition to the base schema: stands in for a required condition whose feature is unknown, with a confidence cap",
+    "shoulder yardstick from the camera position's height map (7.0), built once per camera position like the homography",
+    "shoulder ratio 0.8-0.9 sits between Sitting and Standing: both fade, low confidence, review (like the 125-130 hip band)"
   ]
 }

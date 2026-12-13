@@ -44,7 +44,7 @@ from project_config import load_config  # noqa: E402
 
 # ===================== SETTINGS: edit, then press Run =====================
 SITE = "nycmancolumbuspark"
-CAMERA = "cam01"
+CAMERA = "cam01c"
 # ===========================================================================
 
 LOUPE_HALF = 40  # magnifier: half-size of the source window (px)
@@ -59,7 +59,20 @@ def guide_points(det_dir, frame_size):
     W, H = frame_size
     ends, starts = [], []
     for p in sorted(det_dir.glob("*_tracks.csv")):
-        df = pd.read_csv(p, usecols=lambda c: c in {"t_s", "x1", "x2", "y2", "foot_x", "foot_y", "track_id", "track_id_raw"})
+        df = pd.read_csv(
+            p,
+            usecols=lambda c: c
+            in {
+                "t_s",
+                "x1",
+                "x2",
+                "y2",
+                "foot_x",
+                "foot_y",
+                "track_id",
+                "track_id_raw",
+            },
+        )
         col = "track_id_raw" if "track_id_raw" in df else "track_id"
         df = df[df[col] >= 0].sort_values("t_s")
         m = EDGE_FRAC * W
@@ -76,16 +89,25 @@ def main():
     cfg = load_config(SITE, CAMERA)
     frame_path = cfg["homography_dir"] / "reference_frame_raw.png"
     if not frame_path.exists():
-        raise SystemExit(f"No {frame_path.name}: run 2.0_homo_pick_points.py once first (step 2.0 grabs the reference frame)")
+        raise SystemExit(
+            f"No {frame_path.name}: run 2.0_homo_pick_points.py once first (step 2.0 grabs the reference frame)"
+        )
     out_path = cfg["calib_dir"] / "obstructions_px.json"
     img = cv2.imread(str(frame_path))
     H, W = img.shape[:2]
     shapes = []  # finished outlines
     if out_path.exists():  # start from the saved outlines
-        shapes = [[list(map(int, c)) for c in o["polygon"]] for o in json.load(open(out_path))["obstructions"]]
+        shapes = [
+            [list(map(int, c)) for c in o["polygon"]]
+            for o in json.load(open(out_path))["obstructions"]
+        ]
         print(f"Loaded {len(shapes)} saved outline(s) from {out_path.name}")
     cur, state = [], {"mouse": None, "guide": False}
-    ends, starts = guide_points(cfg["detections_dir"], (W, H)) if cfg["detections_dir"].exists() else (np.zeros((0, 2)),) * 2
+    ends, starts = (
+        guide_points(cfg["detections_dir"], (W, H))
+        if cfg["detections_dir"].exists()
+        else (np.zeros((0, 2)),) * 2
+    )
 
     def redraw():
         vis = img.copy()
@@ -101,31 +123,61 @@ def main():
             pts = np.array(s, np.int32)
             cv2.polylines(vis, [pts], True, (255, 0, 255), 3)
             cx, cy = pts.mean(axis=0).astype(int)
-            cv2.putText(vis, str(n + 1), (cx, cy), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 6)
-            cv2.putText(vis, str(n + 1), (cx, cy), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 2)
+            cv2.putText(
+                vis, str(n + 1), (cx, cy), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 6
+            )
+            cv2.putText(
+                vis,
+                str(n + 1),
+                (cx, cy),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                1.2,
+                (255, 255, 255),
+                2,
+            )
         if cur:
             pts = np.array(cur, np.int32)
             cv2.polylines(vis, [pts], False, (0, 255, 255), 3)
             for c in cur:
                 cv2.circle(vis, tuple(c), 6, (0, 0, 255), -1)
-        lines = [f"Obstructions: {len(shapes)} done, current outline {len(cur)} corners",
-                 "click = corner  n = next outline  u = undo  h = guide  q = save  Esc = quit"]
+        lines = [
+            f"Obstructions: {len(shapes)} done, current outline {len(cur)} corners",
+            "click = corner  n = next outline  u = undo  h = guide  q = save  Esc = quit",
+        ]
         if state["guide"]:
-            lines.append(f"guide: red = {len(ends)} track ends, green = {len(starts)} track starts")
+            lines.append(
+                f"guide: red = {len(ends)} track ends, green = {len(starts)} track starts"
+            )
         for n, s in enumerate(lines):
-            cv2.putText(vis, s, (20, 50 + 45 * n), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 0, 0), 6)
-            cv2.putText(vis, s, (20, 50 + 45 * n), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 255, 255), 2)
+            cv2.putText(
+                vis, s, (20, 50 + 45 * n), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 0, 0), 6
+            )
+            cv2.putText(
+                vis,
+                s,
+                (20, 50 + 45 * n),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                1.1,
+                (0, 255, 255),
+                2,
+            )
         if state["mouse"] is not None:  # magnifier
             x, y = state["mouse"]
             x0, y0 = max(0, x - LOUPE_HALF), max(0, y - LOUPE_HALF)
-            crop = vis[y0:y0 + 2 * LOUPE_HALF, x0:x0 + 2 * LOUPE_HALF]
+            crop = vis[y0 : y0 + 2 * LOUPE_HALF, x0 : x0 + 2 * LOUPE_HALF]
             if crop.size:
-                big = cv2.resize(crop, None, fx=LOUPE_ZOOM, fy=LOUPE_ZOOM, interpolation=cv2.INTER_NEAREST)
+                big = cv2.resize(
+                    crop,
+                    None,
+                    fx=LOUPE_ZOOM,
+                    fy=LOUPE_ZOOM,
+                    interpolation=cv2.INTER_NEAREST,
+                )
                 cx, cy = (x - x0) * LOUPE_ZOOM, (y - y0) * LOUPE_ZOOM
                 cv2.line(big, (cx, 0), (cx, big.shape[0]), (0, 255, 0), 1)
                 cv2.line(big, (0, cy), (big.shape[1], cy), (0, 255, 0), 1)
                 bh, bw = big.shape[:2]
-                vis[10:10 + bh, W - bw - 10:W - 10] = big
+                vis[10 : 10 + bh, W - bw - 10 : W - 10] = big
         cv2.imshow("obstructions", vis)
 
     def click(event, x, y, flags, param):
@@ -172,15 +224,29 @@ def main():
         return
     close_current()
     if out_path.exists():  # keep the previous outlines
-        bak = out_path.with_name(f"{out_path.stem}_backup_{datetime.date.today().isoformat()}{out_path.suffix}")
+        bak = out_path.with_name(
+            f"{out_path.stem}_backup_{datetime.date.today().isoformat()}{out_path.suffix}"
+        )
         bak.write_text(out_path.read_text())
         print(f"Previous obstructions kept as {bak.name}")
-    json.dump({"camera_position_id": cfg["camera"], "frame": frame_path.name, "frame_size": [W, H],
-               "pixel_space": "raw frame as recorded (not undistorted); same pixels as the detections",
-               "obstructions": [{"name": f"obstruction {n + 1}", "polygon": s} for n, s in enumerate(shapes)],
-               "date": datetime.date.today().isoformat()},
-              open(out_path, "w"), indent=1)
-    print(f"Saved {out_path} ({len(shapes)} outline(s)). Re-stitch: 4.0 with REUSE_DETECTIONS = True.")
+    json.dump(
+        {
+            "camera_position_id": cfg["camera"],
+            "frame": frame_path.name,
+            "frame_size": [W, H],
+            "pixel_space": "raw frame as recorded (not undistorted); same pixels as the detections",
+            "obstructions": [
+                {"name": f"obstruction {n + 1}", "polygon": s}
+                for n, s in enumerate(shapes)
+            ],
+            "date": datetime.date.today().isoformat(),
+        },
+        open(out_path, "w"),
+        indent=1,
+    )
+    print(
+        f"Saved {out_path} ({len(shapes)} outline(s)). Re-stitch: 4.0 with REUSE_DETECTIONS = True."
+    )
 
 
 if __name__ == "__main__":

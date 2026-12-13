@@ -1,9 +1,9 @@
 {
   "behavior": "standing",
-  "version": 1,
+  "version": 2,
   "status": "draft",
   "created": "2026-11-15",
-  "updated": "2026-11-15",
+  "updated": "2026-12-11",
   "profile": "Obsidian Vault/BP) Standing.md",
   "scope": "individual",
   "window_s": 5,
@@ -11,7 +11,11 @@
   "conditions": [
     {"feature": "hip_angle_window", "op": ">=", "value": 130, "tolerance": 5, "role": "required",
      "basis": {"type": "words", "text": "little hip compression if any; majority will be at 180"},
-     "threshold_source": "deliberated", "threshold_note": "starts just above Sitting's 125 edge; 160-180 clean, 130-160 hunched (flagged)"},
+     "threshold_source": "deliberated", "threshold_note": "starts just above Sitting's 125 edge; 160-180 clean, 130-160 hunched (flagged)",
+     "fallback": {"feature": "shoulder_height_ratio_local", "op": ">=", "value": 0.9, "tolerance": 0.05, "confidence_cap": 0.7,
+       "basis": {"type": "words", "text": "the same fallback as sitting: shoulders compared with upright people at that spot"},
+       "threshold_source": "deliberated",
+       "threshold_note": "mirrors height_ratio_to_standing >= 0.9; 0.8-0.9 left between Sitting and Standing; cap 0.7 as Sitting; tuned in annotation"}},
     {"feature": "episode_displacement", "op": "<=", "value": 0.6, "tolerance": 0.2, "role": "required",
      "basis": {"type": "words", "text": "the same rule for moving position as sitting"},
      "threshold_source": "deliberated", "threshold_note": "a couple of feet from episode start; measured from body, not box"},
@@ -41,15 +45,18 @@
   ],
   "flags": [
     {"name": "hunch", "when": "hip_angle_window between 130 and 160 and support_contact == none for >= 5 s", "note": "could be confused for someone looking at something; review"},
-    {"name": "traveling_through_stop", "when": "standing episode inside a traveling_through track's stop", "note": "what happens during stops - to train"}
+    {"name": "hidden_legs", "when": "standing and visible_leg_count < 2", "note": "one or both legs not visible; lower confidence; review"}
   ],
   "outputs": ["posture_duration"],
   "confidence": {"required_all": true, "supporting_weight": 0.5},
-  "needs_features": ["hip_angle_window", "episode_displacement", "posture_duration", "folded_leg_count", "posture_hold_ratio", "height_ratio_to_standing", "initial_cue", "support_contact", "mobility_device"],
+  "needs_features": ["hip_angle_window", "episode_displacement", "posture_duration", "folded_leg_count", "posture_hold_ratio", "height_ratio_to_standing", "initial_cue", "support_contact", "mobility_device", "shoulder_height_ratio_local", "visible_leg_count"],
   "notes": [
     "flags, episodes and outputs are additions to the base schema (as in Sitting)",
     "until support_contact can see rails/walls/planters, every 130-160 case is flagged",
     "125-130 band between Sitting and Standing: both tolerances fade, low confidence, review",
-    "Gathering and Waiting in Line build on Standing later; dwell_radius registered for them"
+    "Gathering and Waiting in Line build on Standing later; dwell_radius registered for them",
+    "fallback as in Sitting (v3): shoulder yardstick from the camera position's height map",
+    "hunch flag needs the hip angle, so it can't fire when legs are hidden",
+    "traveling_through_stop moved to BehaviorSwitch (7.3): a traveler-like approach that switches to Standing or Sitting"
   ]
 }

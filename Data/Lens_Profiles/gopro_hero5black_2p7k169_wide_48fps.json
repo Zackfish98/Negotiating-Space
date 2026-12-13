@@ -1,0 +1,50 @@
+{
+ "name": "gopro_hero5black_2p7k169_wide_48fps",
+ "device": "GoPro HERO5 Black",
+ "mode": "Wide, no stabilization (EIS off)",
+ "resolution": [
+  2704,
+  1520
+ ],
+ "model": "opencv_fisheye",
+ "K": [
+  [
+   1221.8688636349716,
+   0.0,
+   1356.4080652786558
+  ],
+  [
+   0.0,
+   1219.2697169476776,
+   748.0321619759734
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "D": [
+  0.05423865835177592,
+  0.02648812302278611,
+  -0.03045208657836113,
+  0.013847155110293745
+ ],
+ "undistort_balance": 0.5,
+ "source": {
+  "source_file": "https://github.com/gyroflow/lens_profiles/blob/main/GoPro/GoPro_HERO5%20Black__NO-EIS_2.7k_16by9_2704x1520-47.95fps.json",
+  "calibrated_by": "JAMES AMORADO",
+  "date": "2023-04-12",
+  "num_images": 15,
+  "calib_dimension": {
+   "w": 2704,
+   "h": 1520
+  },
+  "official_gyroflow": false,
+  "database": "Gyroflow lens_profiles (community, not official GoPro)",
+  "license": "CC0-1.0",
+  "retrieved": "2026-12-09"
+ },
+ "status": "published profile from another HERO5 Black: provisional until a checkerboard calibration of this camera",
+ "why_this_profile": "2026-12-09, for cam01c (2.7K 47.95 fps Wide, settings block 45 90). Lens mode is unlabelled in the library, but K and D sit next to the Wide 2.7K60 profile (fx 1222 vs 1236), so it is Wide."
+}

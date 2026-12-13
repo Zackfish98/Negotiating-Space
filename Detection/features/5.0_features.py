@@ -6,7 +6,7 @@ No Terminal input. Run again whenever a feature is added to the registry.
 Computes speed, path straightness, stops, hip angle, posture and the rest of the registry
 (feature_registry.py, listed in features.csv) from 4.0's tracks: inside the study area
 (USE_STUDY_AREA = True, the default) or everyone the camera captured (False).
-Rules (7.0) choose which features to read.
+Rules (7.1) choose which features to read.
 
 READS   <CAMERA>/detections/<clip_id>_tracks.csv (4.0), <CAMERA>/calibration_master.json (3.0:
         the fitted camera, for body measurements), <CAMERA>/study_area_ground.geojson
@@ -16,7 +16,7 @@ WRITES  <CAMERA>/features/<clip_id>_features_frames.csv   per person per process
                                                           ground_x/y kept for comparison)
         <CAMERA>/features/<clip_id>_features_tracks.csv   per track (one row per person)
         <CAMERA>/features/<clip_id>_features_report.txt   coverage of every feature
-        manifest: features_done = yes. Earlier outputs for the clip go to features/archive/.
+        manifest: features_done = yes. With ARCHIVE_PREVIOUS, earlier outputs go to features/archive/.
 
 Time between processed frames comes from the tracks file's process_fps (not the clip's
 recording fps).
@@ -43,18 +43,21 @@ from shapely.geometry import shape
 ROOT = Path(__file__).resolve().parents[2]  # Negotiating-Space/
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from project_config import load_calibration, load_config
+from project_config import load_calibration, load_config, keep_awake
 from feature_registry import REGISTRY, measure_frames
 import body_geometry as bg
 
 # ===================== SETTINGS: edit, then press Run =====================
 SITE = "nycmancolumbuspark"
-CAMERA = "cam01"
+CAMERA = ["cam01b", "cam01c"]  # one camera position id, or a list to run several in one go
 CLIPS = "all"  # "all" = every clip of this camera with a 4.0 tracks file; or a list of clip_ids
 MIN_TRACK_S = 4.0  # shorter tracks keep NaN features, too_short = True (Traveling_Through's min_track_s)
-PREVIEW_WINDOW_S = 5.0  # window features are previewed on windows this long; 7.0 uses each rule's window_s
+PREVIEW_WINDOW_S = 5.0  # window features are previewed on windows this long; 7.1 uses each rule's window_s
 USE_STUDY_AREA = True  # True: only people whose feet are inside the study area; False: everyone the camera
 #                        captured (e.g. to test how far the camera reaches)
+KEEP_AWAKE = True  # True: keep the Mac from sleeping until this finishes (like `caffeinate`); keep it plugged in
+ARCHIVE_PREVIOUS = False  # True: move the clip's previous feature tables to features/archive/ before writing;
+#                           False: overwrite them (while debugging, 2026-12-12)
 # ===========================================================================
 
 MANIFEST = ROOT / "Data" / "footage_manifest.csv"
@@ -149,11 +152,12 @@ def clip_features(cfg, clip_id, boundary, camera, image_h):
         frames = frames.rename(columns={"study_area_tag": "in_study_area"})
     keep = ["track_id", "clip_frame", "frame", "t_s", "position_x", "position_y", "position_source",
             "ground_x", "ground_y", "in_study_area", "sx", "sy", "speed", "in_stop", "moving",
-            "hip_angle", "knee_angle_l", "knee_angle_r", "torso_offset", "facing_x", "facing_y", "head_h",
+            "hip_angle", "knee_angle_l", "knee_angle_r", "torso_offset", "facing_x", "facing_y", "head_h", "shoulder_h",
             "standing_ref", "hip_gx_stand", "hip_gy_stand", "hip_gx_seat", "hip_gy_seat",
             "foot_x", "foot_y", "x1", "y1", "x2", "y2",
             "box_x", "box_y", "ankle_x", "ankle_y", "proportion_x", "proportion_y",
-            "uncertainty_m", "uncertainty_provisional", "cut_off"]
+            "uncertainty_m", "uncertainty_provisional", "cut_off", "legs_hidden",
+            "body_scale_distance_m", "body_scale_shoulder_h", "body_scale_x", "body_scale_y"]
     keep = [c for c in keep if c in frames] + [c for c in frames.columns if c.startswith("kp")]
 
     rows = []
@@ -178,8 +182,8 @@ def clip_features(cfg, clip_id, boundary, camera, image_h):
     frames_out = out_dir / f"{clip_id}_features_frames.csv"
     tracks_out = out_dir / f"{clip_id}_features_tracks.csv"
     rep_out = out_dir / f"{clip_id}_features_report.txt"
-    for f in (frames_out, tracks_out, rep_out):  # keep the previous run
-        if f.exists():
+    for f in (frames_out, tracks_out, rep_out):  # keep the previous run (ARCHIVE_PREVIOUS)
+        if f.exists() and ARCHIVE_PREVIOUS:
             (out_dir / "archive").mkdir(exist_ok=True)
             shutil.move(str(f), str(out_dir / "archive" / f"{f.stem}_{TODAY}_{int(time.time())}{f.suffix}"))
     frames[keep].to_csv(frames_out, index=False)
@@ -192,7 +196,7 @@ def clip_features(cfg, clip_id, boundary, camera, image_h):
     if len(windows):
         L += coverage(windows, window_features, "window", len(windows))
     other = [n for n, f in REGISTRY.items() if f["scale"] not in ("track", "window")]
-    L.append(f"  computed in 7.0 from each rule (episode / segment): {', '.join(other)}")
+    L.append(f"  computed in 7.1 from each rule (episode / segment): {', '.join(other)}")
     L.append(f"Saved {frames_out.name} ({len(frames)} rows) and {tracks_out.name} ({len(tracks)} rows)")
     rep_out.write_text("\n".join(L) + "\n")
     print("\n".join(L))
@@ -200,7 +204,13 @@ def clip_features(cfg, clip_id, boundary, camera, image_h):
 
 
 def main():
-    cfg = load_config(SITE, CAMERA)
+    for cam in [CAMERA] if isinstance(CAMERA, str) else CAMERA:
+        print(f"===== {SITE} / {cam} =====")
+        run_camera(cam)
+
+
+def run_camera(cam):
+    cfg = load_config(SITE, cam)
     b_path = cfg["calib_dir"] / "study_area_ground.geojson"
     if USE_STUDY_AREA and not b_path.exists():
         raise SystemExit(f"No {b_path}: draw the study area (3.1_draw_study_area.py) after building the "
@@ -211,7 +221,7 @@ def main():
     missing = [c for c in clips if c not in have]
     if not clips or missing:
         raise SystemExit(f"No 4.0 tracks for {missing or 'any clip'}: run 4.0_process_footage.py first (step 4.0)")
-    calib = load_calibration(CAMERA, SITE)
+    calib = load_calibration(cam, SITE)
     camera = bg.bundle_camera(calib)  # 4.0 detects on raw native frames = the bundle's fitted size
     if calib.get("status") == "provisional":
         print(f"[warning] calibration v{calib.get('version')} is provisional: body measurements and speeds are provisional too")
@@ -221,4 +231,5 @@ def main():
 
 
 if __name__ == "__main__":
+    keep_awake(KEEP_AWAKE)
     main()

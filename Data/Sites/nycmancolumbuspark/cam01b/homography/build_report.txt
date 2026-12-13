@@ -1,0 +1,22 @@
+nycmancolumbuspark / cam01b — calibration v2 (provisional), .yamlMeasure route, 2026-12-09
+
+Inputs: 10 points used (A, B, C, D, E, F, G, H, I, K), 9 tape measurements
+Camera: height 2.80 m (95% range under noise 0.62 m), tilt 23.1° down, roll 2.9°, focal correction ×1.298
+Spare measurements: 5   |   fixed by the tape alone: A, B, C, D
+
+  measurement      measured   fit miss   held-out miss
+  A-B               1.750 m     -0.2 cm     -18.7 cm
+  C-D               1.750 m     +0.1 cm      +0.3 cm
+  E-F               0.120 m     -0.3 cm      -0.3 cm
+  G-H               0.120 m     +3.7 cm      +3.7 cm
+  K-I               0.120 m     +2.0 cm      +2.0 cm
+  A-C               7.944 m     -0.4 cm      -1.1 cm
+  A-D               9.685 m     +0.3 cm      +0.8 cm
+  B-C               8.042 m     +0.1 cm      +0.2 cm
+  B-D               9.736 m     -0.1 cm      -0.2 cm
+Held-out RMS: 6.4 cm
+Noise test (tape ±1 cm, picks ±2 px, 200 runs): ground positions move median 0.22 m, worst 0.33 m (95th pct)
+
+STATUS: PROVISIONAL because:
+  - lens profile is a published one from another camera of the same model
+  - camera height not measured (fitted from the tape measurements and the lens)

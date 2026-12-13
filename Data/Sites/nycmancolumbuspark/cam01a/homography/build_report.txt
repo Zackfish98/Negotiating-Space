@@ -1,4 +1,4 @@
-nycmancolumbuspark / cam01 — calibration v8 (provisional), .yamlMeasure route, 2026-11-25
+nycmancolumbuspark / cam01a — calibration v8 (provisional), .yamlMeasure route, 2026-11-25
 
 Inputs: 17 points used (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q), 11 tape measurements
 Camera: height 2.74 m (95% range under noise 0.38 m), tilt 23.9° down, roll 3.7°, focal correction ×1.024

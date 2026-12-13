@@ -2,7 +2,7 @@
 """1.0 Ingest footage: rename, file and log new raw footage.
 
 HOW TO USE: set SITE and CAMERA in SETTINGS below, then press Run (play button). No Terminal input.
-    1. Copy the camera's files into <footage_root>/_incoming/ (or set INCOMING).
+    1. Copy the camera's files into ingest_root (paths.yaml; or set INCOMING).
     2. Run with DRY_RUN = True and read the plan it prints (check the dates and times).
     3. Set DRY_RUN = False and run again to move the files and write the manifest rows.
 
@@ -13,12 +13,14 @@ each chapter and moves it to
     NN = recording number (01, 02 ...) in start-time order for that site/date/camera
     cc = chapter letters (aa, ab ... zz)
 
-READS   <footage_root>/_incoming/ (or INCOMING), Data/Data_Config/paths.yaml (where the drives are),
+READS   ingest_root from Data/Data_Config/paths.yaml (or INCOMING; fallback <footage_root>/_incoming),
         Data/footage_manifest.csv
 WRITES  the clips, filed under <footage_root>/raw_video/ ; one manifest row per chapter
         (date, times, duration, fps, resolution, device). GoPro .LRV previews and .THM
         thumbnails are deleted once their MP4 is filed (KEEP_PROXIES = True keeps them); an .LRV
         with no matching MP4 is never deleted; .WAV audio files are left in place.
+        Emptied subfolders of the incoming folder (e.g. 100GOPRO/) are removed, so it is left blank.
+        Copied files keep working: "Copy of GOPR0139.MP4" or "GX010139 copy.MP4" still group as chapters.
 
 If the camera clock was never set, it stops: set START to the real date (and time).
 Requires ffprobe (comes with ffmpeg: brew install ffmpeg). PyYAML is optional.
@@ -36,16 +38,20 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 # ===================== SETTINGS: edit, then press Run =====================
-SITE = "nycmancolumbuspark"  # site code, lowercase letters/digits (folder in Data/Sites/)
-CAMERA = "cam01"  # camera position id; moving the camera = a new id
+SITE = (
+    "nycmancolumbuspark"  # site code, lowercase letters/digits (folder in Data/Sites/)
+)
+CAMERA = "cam01c"  # camera position id; moving the camera = a new id
 DRY_RUN = True  # True: only print the plan. False: move the files and write the manifest rows
-INCOMING = None  # folder of new footage; None = <footage_root>/_incoming
+INCOMING = None  # folder of new footage; None = ingest_root in paths.yaml (else <footage_root>/_incoming)
 KEEP_PROXIES = False  # True: keep GoPro .LRV/.THM side files instead of deleting them
-START = None  # camera clock wrong/unset? real start of the earliest recording: "2026-11-20 14:00",
+START = "2026-12-02 13:32"  # camera clock wrong/unset? real start of the earliest recording: "2026-11-20 14:00",
 #              or just "2026-11-20" if the time is unknown (start/end times are then left blank)
 TZ = "America/New_York"  # time zone the footage was recorded in
 CLOCK = "local"  # "local": camera clock is local time even if tagged UTC (typical GoPro); "utc": true UTC (phones)
-FOOTAGE_ROOT = None  # None = footage_root from paths.yaml (then archive_root, working_root)
+FOOTAGE_ROOT = (
+    None  # None = footage_root from paths.yaml (then archive_root, working_root)
+)
 MANIFEST = None  # None = Data/footage_manifest.csv in this repo
 # ===========================================================================
 
@@ -233,10 +239,17 @@ def video_info(path: Path, clock: str, tz: ZoneInfo) -> dict:
 # ---------------------------------------------------------------- grouping
 
 
+def clean_stem(stem: str) -> str:
+    """Drop what copying adds to a name: "Copy of GOPR0139", "GOPR0139 copy", "GOPR0139 (1)"."""
+    stem = re.sub(r"^(copy of\s+)+", "", stem.strip(), flags=re.I)
+    return re.sub(r"(\s+copy(\s+\d+)?|\s*\(\d+\))+$", "", stem, flags=re.I)
+
+
 def gopro_key(stem: str):
     """Return (file_number, chapter_index) for a GoPro filename, else None.
     chapter_index counts from 0 for the first chapter in both naming styles:
     GX010123 -> 0, GX020123 -> 1 ...; GOPR0123 -> 0, GP010123 -> 1 ..."""
+    stem = clean_stem(stem)
     if m := GOPRO_NEW.match(stem):
         return m.group(2), int(m.group(1)) - 1
     if m := GOPRO_OLD_FIRST.match(stem):
@@ -359,8 +372,17 @@ def next_recording_number(rows, raw_root: Path, site, date_str, camera) -> int:
 
 def main():
     args = types.SimpleNamespace(
-        site=SITE, camera=CAMERA, apply=not DRY_RUN, incoming=INCOMING, root=FOOTAGE_ROOT,
-        config=None, manifest=MANIFEST, keep_proxies=KEEP_PROXIES, start=START, tz=TZ, clock=CLOCK,
+        site=SITE,
+        camera=CAMERA,
+        apply=not DRY_RUN,
+        incoming=INCOMING,
+        root=FOOTAGE_ROOT,
+        config=None,
+        manifest=MANIFEST,
+        keep_proxies=KEEP_PROXIES,
+        start=START,
+        tz=TZ,
+        clock=CLOCK,
     )
 
     site, camera = args.site.lower(), args.camera.lower()
@@ -377,14 +399,28 @@ def main():
     lens_mode = ""
     try:
         _repo = find_repo_root()
-        _cam = json.load(open(_repo / "Data" / "Sites" / site / "site.json")).get("cameras", {}).get(camera, {})
+        _cam = (
+            json.load(open(_repo / "Data" / "Sites" / site / "site.json"))
+            .get("cameras", {})
+            .get(camera, {})
+        )
         if _cam.get("lens_profile"):
-            _prof = json.load(open(_repo / "Data" / "Lens_Profiles" / _cam["lens_profile"]))
+            _prof = json.load(
+                open(_repo / "Data" / "Lens_Profiles" / _cam["lens_profile"])
+            )
             lens_mode = f"{_prof.get('mode', '').split(',')[0].strip().lower()} (from site.json lens_profile)"
+        elif _cam.get(
+            "lens_mode"
+        ):  # no profile yet: plain "lens_mode": "linear" in site.json
+            lens_mode = (
+                f"{str(_cam['lens_mode']).strip().lower()} (from site.json lens_mode)"
+            )
     except (OSError, ValueError):
         pass
     if not lens_mode:
-        print(f"[note] no lens_profile for {site}/{camera} in site.json: lens_mode left blank (fill it in by hand)")
+        print(
+            f"[note] no lens_profile or lens_mode for {site}/{camera} in site.json: lens_mode left blank (fill it in by hand)"
+        )
 
     repo = None
     if not args.config or not args.manifest:
@@ -398,9 +434,20 @@ def main():
         args.manifest = str(Path(args.manifest).expanduser())
     else:
         args.manifest = str(repo / "Data" / "footage_manifest.csv")
-    root = pick_root(args, load_paths(config_path))
+    root = pick_root(
+        args, load_paths(config_path)
+    )  # where clips are filed (raw_video/)
     raw_root = root / "raw_video"
-    incoming = Path(args.incoming).expanduser() if args.incoming else root / "_incoming"
+    paths = load_paths(config_path)
+    incoming = (
+        Path(args.incoming).expanduser()
+        if args.incoming
+        else (
+            Path(paths["ingest_root"]).expanduser()
+            if paths.get("ingest_root")
+            else root / "_incoming"
+        )
+    )
     if not incoming.is_dir():
         sys.exit(f"Incoming folder not found: {incoming}")
 
@@ -554,9 +601,7 @@ def main():
         source = (
             "date typed by hand (START), time unknown"
             if time_unknown
-            else "clock corrected with START"
-            if args.start
-            else "from the camera clock"
+            else "clock corrected with START" if args.start else "from the camera clock"
         )
         n_rec = len({row["recording_id"] for _, _, row in plan})
         bar = "=" * 72
@@ -634,6 +679,23 @@ def main():
         p.unlink()
     if to_delete:
         print(f"Deleted {len(to_delete)} .LRV/.THM file(s).")
+    # leave the incoming folder blank: remove subfolders that are now empty (only ever empty ones;
+    # macOS .DS_Store files don't count as content)
+    for d in sorted(
+        (p for p in incoming.rglob("*") if p.is_dir()),
+        key=lambda p: len(p.parts),
+        reverse=True,
+    ):
+        if all(f.name == ".DS_Store" for f in d.iterdir()):
+            for f in d.iterdir():
+                f.unlink()
+            d.rmdir()
+    leftover = [p for p in incoming.rglob("*") if p.is_file() and p.name != ".DS_Store"]
+    print(
+        f"Incoming folder is now empty: {incoming}"
+        if not leftover
+        else f"Left in {incoming}: {len(leftover)} file(s) (see above: .WAV audio or .LRV/.THM with no MP4)"
+    )
 
 
 if __name__ == "__main__":

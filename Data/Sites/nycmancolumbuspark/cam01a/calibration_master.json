@@ -1,5 +1,5 @@
 {
- "camera_position_id": "cam01",
+ "camera_position_id": "cam01a",
  "site": "nycmancolumbuspark",
  "version": 8,
  "date": "2026-11-25",
@@ -447,9 +447,9 @@
   "B"
  ],
  "inputs": {
-  "field_measurements": "Data/Sites/nycmancolumbuspark/cam01/homography/field_measurements.yaml",
-  "homo_pick_points": "Data/Sites/nycmancolumbuspark/cam01/homography/homo_pick_points.json",
-  "reference_frame": "Data/Sites/nycmancolumbuspark/cam01/homography/reference_frame.png"
+  "field_measurements": "Data/Sites/nycmancolumbuspark/cam01a/homography/field_measurements.yaml",
+  "homo_pick_points": "Data/Sites/nycmancolumbuspark/cam01a/homography/homo_pick_points.json",
+  "reference_frame": "Data/Sites/nycmancolumbuspark/cam01a/homography/reference_frame.png"
  },
  "notes": "Built by build_homography.py (.yamlMeasure route). Report: homography/build_report.txt"
 }

@@ -1,0 +1,34 @@
+camera_position_id: cam01b
+# Copied from cam01a on 2026-12-09: same ground features, camera moved slightly. Pick the same letters on the same features; skip (s) any not visible.
+date_measured: 2026-11-25   # day the tape measurements were taken
+units: m
+
+points:                # optional notes per point
+  A: "bench corner, left-front bench-left1 left-foot"
+  B: "bench corner, left-front bench-left1 right-foot"
+  C: "bench corner, left-left bench-left2 right-foot"
+  D: "bench corner, left-left bench-left2 left-foot"
+
+
+measurements:           # from point -> to point = metres
+        #benches
+  - {from: A, to: B, m: 1.75} 
+  - {from: C, to: D, m: 1.75}
+        #tiles
+  - {from: E, to: F, m: 0.12}
+  - {from: G, to: H, m: 0.12}
+  - {from: K, to: I, m: 0.12}
+        #between benches: NOT tape. Ground distances from cam01a's calibration (v8, held-out 7 cm),
+        #where bench-left1 = cam01a A/B and bench-left2 = cam01a H/I (cam01b C/D). Accurate to about 10-20 cm.
+  - {from: A, to: C, m: 7.944}
+  - {from: A, to: D, m: 9.685}
+  - {from: B, to: C, m: 8.042}
+  - {from: B, to: D, m: 9.736}
+
+
+
+paving_hexagon:         # reference size of the hexagonal pavers (check units)
+  side: 12              # as reported: 12 cm
+  units: cm
+
+notes: "Values from the field sketch, 2026-11-25. Same camera position as the 2026-11-23 recording."

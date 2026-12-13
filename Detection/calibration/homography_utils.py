@@ -5,7 +5,7 @@ only needs two calls:
 
     from project_config import load_calibration
     from homography_utils import apply_homography
-    calib = load_calibration("cam01", site="nycmancolumbuspark")
+    calib = load_calibration("cam01a", site="nycmancolumbuspark")
     ground_xy = apply_homography(points_px, calib, frame_size=(w, h))
 
 apply_homography rescales pixels from the frame's resolution to the resolution H was

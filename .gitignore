@@ -15,6 +15,10 @@ Data/Sites/*/*/detections/
 Data/Sites/*/*/checks/
 Data/Sites/*/*/features/
 Data/Sites/*/*/review/
+Data/Sites/*/rule_results/
+Data/Sites/*/reports/
+Data/Sites/*/*/height_map/
+Data/Sites/*/*/route_map/
 
 # Reference frames and check images from own footage show identifiable people: keep them local
 Data/Sites/*/*/reference_frame*.png
@@ -39,3 +43,9 @@ _to_delete/
 # Local secrets and environments
 .env
 .venv/
+
+# 3D pose test: third-party code and weights (MotionBERT, Apache-2.0), downloaded locally
+Test/pose3d_test/vendor/
+Test/pose3d_test/checkpoint/
+# 4.2's 3D pose lifter: MotionBERT code (Apache-2.0, commit 705d3a9) and its lite checkpoint (64 MB)
+models/motionbert/
