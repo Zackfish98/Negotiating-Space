@@ -32,8 +32,8 @@ behaviors (step 6.0), and the pipeline measures and applies those definitions.
  CAMERA                     FOOTAGE                         BEHAVIORS
  once per position          every clip                      every time a rule changes
 ┌───────────────────┐    ┌──────────────────────────┐    ┌────────────────────────────┐
-│ 2.0 pick points   │    │ 1.0 ingest               │    │ 7.0–7.3 references, rules, │
-│   + field tape    │───▶│ 4.0 detect → ground →    │───▶│   layered behaviors        │
+│ 2.0 pick points   │    │ 1.0 ingest               │    │ 7.0–7.4 references, rules, │
+│   + field tape    │───▶│ 4.0 detect → ground →    │───▶│   layered, group behaviors │
 │ 8.0 report → confidence    │
 │ 3.0 calibrate     │    │       track              │    │ 9.0 flags → review         │
 │ 3.1 study area    │    │ 5.0 features             │    └─────────────▲──────────────┘
@@ -65,6 +65,7 @@ Whole numbers are main steps; decimals are smaller scripts that belong to the st
 | 7.1 | **Apply single rules** | `Naming_Behaviors/7.1_apply_rules.py` | every rule change |
 | 7.2 | Build references from behavior results (route map) | `Naming_Behaviors/7.2_build_route_map.py` | once per camera position, after 7.1 on its clips |
 | 7.3 | Layered behaviors (behaviors built on behaviors) | `Naming_Behaviors/7.3_layered_behaviors.py` | every rule change |
+| 7.4 | Group behaviors (`multi_person_rule`: Gathering) *(skeleton: method to build)* | `Naming_Behaviors/7.4_group_behaviors.py` | every rule change |
 | 8.0 | **Build report tables** (every instance, no decisions) | `Naming_Behaviors/8.0_build_report_tables.py` | after 7.1 / 7.3 |
 | 8.1 | Behavioral map: where and when, and how much the numbers depend on each choice | `Naming_Behaviors/8.1_behavioral_map.ipynb` | when reviewing |
 | 8.2 | Quality: where the pipeline is uncertain, and which step each problem points at | `Naming_Behaviors/8.2_quality.ipynb` | when reviewing |
@@ -368,13 +369,24 @@ Step 7 runs in order, each script one job:
 - **7.1** evaluates each `rules.json` against the feature tables: which conditions each person
   meets, in which time windows, and how strongly, **per person per day** (7.0's day table; track
   features recomputed on each person). Writes `<site>_<date>_<camera>_…` files to
-  `Data/Sites/<site>/rule_results/`. Layered behaviors are skipped (7.3's). Stops with
+  `Data/Sites/<site>/rule_results/`. Layered behaviors (7.3's) and `multi_person_rule` behaviors
+  (7.4's) are skipped and listed in the report. Stops with
   "run 7.0 first" if a rule needs the height map and there isn't one.
 - **7.2** builds references that need behavior results: the **route map** of
   traveler paths.
 - **7.3** layered behaviors: behaviors built on other behaviors' results (BehaviorSwitch: a
   traveler-like approach that switches to Standing or Sitting). Also re-scores Traveling Through
   with the route map.
+- **7.4** group behaviors: every behavior whose `config.json` type is `multi_person_rule`
+  (Gathering) is about several people together, not one person, so 7.1 skips it. 7.4 loads the
+  day's frame table (5.0 positions joined to `person_id` through 7.0's day table, or the committed
+  export in `Data/Sites/<site>/<camera>/handoff/gathering/` when the features folder is absent) and
+  optionally 7.1's sitting / standing episodes, then calls `find_groups()`, a placeholder: the
+  grouping method (DBSCAN, zones, …) is not chosen yet. It writes `…_<behavior>_v<n>_group_frames.csv`
+  (frame, clock, group_id, person_id) and `…_groups.csv` (one row per group) to `rule_results/`;
+  the contract is in the script's docstring. 8.0 does not read them yet.
+  `Naming_Behaviors/export_gathering_handoff.py` writes that export (numbers only; see
+  `Behaviors/Gathering/HANDOFF.md`).
 - **8.0** builds report tables and makes no decisions: every instance of every behavior (all
   statuses and confidences, counted or not, every flag as fired / unknown / not fired), people
   present, recorded coverage and traveler paths, in `Data/Sites/<site>/reports/tables/`.
@@ -410,6 +422,7 @@ extent, 1 m grid, camera view and study area, so they line up side by side.
 | Raw footage | drives (`paths.yaml`) | no |
 | Reference frames, field sheets, scene maps, check images | `Data/Sites/<site>/<camera>/…` | **no: people are identifiable** |
 | Detections, features, review files, behavior results | `Data/Sites/<site>/<camera>/…`, `Naming_Behaviors/Outputs/` | no (regenerable) |
+| Handoff exports: positions per person per frame, numbers only (no images, no appearance) | `Data/Sites/<site>/<camera>/handoff/` | yes, each file under 50 MB |
 | YOLO weights (`*.pt`) | repo root | no (downloaded by name) |
 
 `.gitignore` enforces this; `COMMIT_NOTES.md` has the full list. Notebook outputs can
@@ -434,7 +447,7 @@ Negotiating-Space/
 │   ├── features/              5.0, 5.1, feature_registry.py, body_geometry.py, features.csv
 │   └── legacy_wildtrack/      WILDTRACK test-dataset scripts (not in the main flow)
 ├── Behaviors/<Name>/          6.0: one folder per behavior
-├── Naming_Behaviors/          7.0–9.0: interpret (7.0 day + height map, 7.1 rules, 7.2 route map, 7.3 layered; rule_engine.py, day_assembly.py)
+├── Naming_Behaviors/          7.0–9.0: interpret (7.0 day + height map, 7.1 rules, 7.2 route map, 7.3 layered, 7.4 groups; rule_engine.py, day_assembly.py)
 ├── models/motionbert/         4.2's 3D lifter (git-ignored; README 4.2)
 └── Test/                      experiment notebooks (capture settings, tracker comparison, 3D pose lift)
 ```
@@ -447,6 +460,7 @@ Negotiating-Space/
 | 4.0–5.1 | built; all Columbus Park footage processed (18 clips, about 2 h 45 min) |
 | 6.0 | behavior folders and rule schema in place; three draft rules |
 | 7.0–7.3 | built; run on all of `cam01c` |
+| 7.4 | skeleton (loading and output contract); Gathering's method to build |
 | 8.0–8.2 | built (dry run, no defaults chosen); run on `cam01c` 2026-12-02 |
 | 9.0 | to build |
 

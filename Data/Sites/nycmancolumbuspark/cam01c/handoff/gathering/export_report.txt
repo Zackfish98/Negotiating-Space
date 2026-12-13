@@ -1,0 +1,15 @@
+Gathering handoff export: nycmancolumbuspark_20261202_cam01c  (2026-12-12)
+
+nycmancolumbuspark_20261202_cam01c_01aa_frames.csv.gz: 108906 rows, 714 people, 7.6 MB
+nycmancolumbuspark_20261202_cam01c_01ab_frames.csv.gz: 121586 rows, 805 people, 8.6 MB
+nycmancolumbuspark_20261202_cam01c_01ac_frames.csv.gz: 118228 rows, 808 people, 8.4 MB
+nycmancolumbuspark_20261202_cam01c_01ad_frames.csv.gz: 116565 rows, 696 people, 8.2 MB
+nycmancolumbuspark_20261202_cam01c_01ae_frames.csv.gz: 115475 rows, 683 people, 7.9 MB
+nycmancolumbuspark_20261202_cam01c_01af_frames.csv.gz: 119099 rows, 682 people, 8.3 MB
+nycmancolumbuspark_20261202_cam01c_01ag_frames.csv.gz: 127229 rows, 594 people, 8.9 MB
+nycmancolumbuspark_20261202_cam01c_01ah_frames.csv.gz: 17757 rows, 170 people, 1.3 MB
+nycmancolumbuspark_20261202_cam01c_02aa_frames.csv.gz: 13044 rows, 108 people, 0.9 MB
+nycmancolumbuspark_20261202_cam01c_sitting_v3_episodes.csv: copied, 0.4 MB
+nycmancolumbuspark_20261202_cam01c_standing_v2_episodes.csv: copied, 0.5 MB
+
+Every file under 50 MB. Written to Data/Sites/nycmancolumbuspark/cam01c/handoff/gathering

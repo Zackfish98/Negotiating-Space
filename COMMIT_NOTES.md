@@ -12,15 +12,16 @@ calibration works, see `Data/README.md`.
 | `project_config.py` | Resolves every path from `paths.yaml` + `site.json`; `load_config(site, camera)`, `load_calibration()`, `clip_path()` |
 | `Detection/ingest/`, `calibration/`, `processing/`, `features/` (`*.py`) | The pipeline code (numbered scripts + unnumbered helpers) |
 | `Detection/legacy_wildtrack/` | WILDTRACK test-dataset scripts (not part of the main flow) |
-| `Naming_Behaviors/7.0_assemble_day_and_references.py`, `7.1_apply_rules.py`, `7.2_build_route_map.py`, `7.3_layered_behaviors.py`, `rule_engine.py`, `day_assembly.py`, `test_apply_rules.py`, `run_overnight.py` | Step 7 (7.0 day + height map, 7.1 single rules, 7.2 route map, 7.3 layered behaviors) |
+| `Naming_Behaviors/7.0_assemble_day_and_references.py`, `7.1_apply_rules.py`, `7.2_build_route_map.py`, `7.3_layered_behaviors.py`, `7.4_group_behaviors.py`, `export_gathering_handoff.py`, `rule_engine.py`, `day_assembly.py`, `test_apply_rules.py`, `run_overnight.py` | Step 7 (7.0 day + height map, 7.1 single rules, 7.2 route map, 7.3 layered behaviors, 7.4 group behaviors: skeleton) and the Gathering handoff export |
 | `Naming_Behaviors/8.0_build_report_tables.py`, `8.1_behavioral_map.ipynb`, `8.2_quality.ipynb`, `report_utils.py`, `report_flag_kinds.csv`; `9.0_flags.py`, `9.1_import_review.py`, `9.2_cvat_samples.py`; `Train_Behaviors/calibrate_rules.ipynb` | Steps 8 and 9. Commit notebooks with outputs cleared (their plots are rebuilt from git-ignored tables) |
 | `Detection/features/NOTES.md`, `Naming_Behaviors/NOTES.md` | Notes |
 | `Data/Data_Config/paths.yaml` | Where the drives are (site and camera are set in each script's SETTINGS) |
 | `Data/Lens_Profiles/` | Lens profiles per device + mode + resolution |
 | `Data/Sites/**`: `site.json`, `calibration_master.json`, `study_area_px.json`, `study_area_ground.geojson`, `obstructions_px.json`, `homography/` (`homo_pick_points.json`, `field_measurements.yaml`, `build_report.txt`, `plan.png`, `archive/`); WILDTRACK: `homo_pick_points.json`, `GogEarth_points.kml`, `H_*_master.npy`, `study_area_*.geojson` | Calibration inputs and results: manual work, small (KB). Reference frames, `picked_points.jpg`, `build_frame.jpg` and `field_sheet.pdf` show people and are ignored |
 | `Data/footage_manifest.csv` | One row per clip |
+| `Data/Sites/<site>/<cam>/handoff/gathering/` (`<clip_id>_frames.csv.gz`, copied 7.1 `_episodes.csv`, `handoff.json`, `export_report.txt`) | Positions per person per frame for a teammate without the footage drive (`export_gathering_handoff.py`; read by 7.4 when `features/` is absent). Numbers only: no images, no appearance. Every file must stay under 50 MB (GitHub warns at 50, refuses over 100); about 65 MB in all for `cam01c` 2026-12-02 |
 | `Data/README.md` | Data and calibration guide |
-| `Behaviors/*/config.json`, `Behaviors/*/description.md`, `Behaviors/*/rules.json`, `Behaviors/Sitting/annotations.csv` | Behavior definitions |
+| `Behaviors/*/config.json`, `Behaviors/*/description.md`, `Behaviors/*/rules.json`, `Behaviors/Sitting/annotations.csv`, `Behaviors/Gathering/HANDOFF.md` | Behavior definitions; the Gathering handoff guide |
 | `Detection/features/features.csv` | Feature registry (grows as behaviors are deliberated) |
 | `pyenv_requirements.txt` | Python dependencies |
 | `Test/<test>/*.ipynb`, `*.py` (e.g. `count_check/`, `pose3d_test/`) | Test notebooks and their helpers; outputs cleared if they show people. Their `Outputs/`, `vendor/`, `checkpoint/` are ignored |
@@ -60,6 +61,7 @@ block sets `SITE` and `CAMERA`; press Run. See `README.md` for the full flow.
 2b. `Detection/processing/4.2_lift_pose3d.py` writes `detections/<clip_id>_pose3d.csv.gz` and `_pose3d_report.txt` (needs `models/motionbert/`, git-ignored; README 4.2).
 3. `Detection/features/5.0_features.py` writes `features/<clip_id>_features_frames.csv`, `_features_tracks.csv`, `_features_report.txt`, and marks the clip `features_done`.
 4. `Detection/features/5.1_check_features.py` writes `checks/<clip_id>/feature_checks/`.
+5. `Naming_Behaviors/export_gathering_handoff.py` (after 7.0 and 7.1) rewrites `handoff/gathering/`, which is committed: rerun it, and commit, whenever 4.0 / 5.0 / 7.0 are rerun.
 
 Earlier outputs are moved to an `archive/` folder next to them, not overwritten (4.0 and 5.0: only with `ARCHIVE_PREVIOUS = True`, off while debugging).
 `Naming_Behaviors/Outputs/` is kept for final outputs only (behavior results).

@@ -2,8 +2,22 @@
   "name": "gathering",
   "type": "multi_person_rule",
   "status": "not_deliberated",
-  "perception": ["detection", "tracking", "pose"],
-  "features_needed": [],
+  "perception": [
+    "detection",
+    "tracking",
+    "pose",
+    "homography"
+  ],
+  "features_needed": [
+    "position_x",
+    "position_y",
+    "speed",
+    "facing_x",
+    "facing_y"
+  ],
   "builds_on": [],
-  "outputs": {"simplified": "rules.json", "neural": null}
+  "outputs": {
+    "simplified": "rules.json",
+    "neural": null
+  }
 }

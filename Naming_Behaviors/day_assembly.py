@@ -142,3 +142,30 @@ def annotate(df, frames):
 
 def dates(cfg):
     return sorted({v[0] for v in clip_clock(cfg).values()})
+
+
+def process_fps(cfg, clip_id):
+    """4.0's processing frame rate for a clip (from its tracks file)."""
+    return float(pd.read_csv(cfg["detections_dir"] / f"{clip_id}_tracks.csv", usecols=["process_fps"], nrows=1)["process_fps"].iloc[0])
+
+
+def clip_person_frames(cfg, day, clip_id, columns=None, clocks=None):
+    """One clip's 5.0 frames, every row (blank positions too), with person_id from 7.0's day table and
+    clock time. Unlike assemble(), track_id stays 4.0's per-clip id and nothing is re-indexed.
+    columns: 5.0 columns to keep (None = all). Adds person_id, clip_id, clock_s (seconds since
+    midnight) and clock (HH:MM:SS.ss). Rows whose (clip_id, track_id) is not in the day table are
+    dropped; returns (frames, n_dropped)."""
+    clocks = clocks or clip_clock(cfg)
+    fpath = cfg["features_dir"] / f"{clip_id}_features_frames.csv"
+    if not fpath.exists():
+        raise SystemExit(f"No 5.0 features for {clip_id}: run 5.0 first")
+    f = pd.read_csv(fpath, usecols=lambda c: columns is None or c in columns or c == "track_id")
+    d = day[day["clip_id"] == clip_id]
+    pid = dict(zip(d["track_id"].astype(int), d["person_id"]))
+    f.insert(0, "person_id", f["track_id"].map(pid))
+    n_dropped = int(f["person_id"].isna().sum())
+    f = f[f["person_id"].notna()].copy()
+    f.insert(1, "clip_id", clip_id)
+    f["clock_s"] = (clocks[clip_id][2] + f["t_s"]).round(3)
+    f["clock"] = [clock(t) for t in f["clock_s"]]
+    return f, n_dropped

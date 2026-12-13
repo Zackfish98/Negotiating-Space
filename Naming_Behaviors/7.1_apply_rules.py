@@ -18,7 +18,9 @@ guessed: rephrase them through the Describing Behavior skill (6.0).
 
 Scores per person per day: 7.0's day table joins the clips' tracks into people (across the
 continuous chapters of a recording); track-scale features are recomputed on each person.
-Behaviors whose config.json has a non-empty builds_on are layered (7.3) and skipped here.
+Skipped here, and listed in the report's "skipped" line: behaviors whose config.json has a non-empty
+builds_on (layered, scored by 7.3) and behaviors whose config.json type is "multi_person_rule"
+(Gathering: groups of people, not one person; 7.4_group_behaviors.py).
 
 READS   Behaviors/<Name>/rules.json, 7.0's day table, <CAMERA>/features/<clip_id>_features_frames.csv
         (5.0; its per-clip _features_tracks.csv is not used: track features are recomputed per person), process_fps from <CAMERA>/detections/<clip_id>_tracks.csv (4.0),
@@ -66,6 +68,7 @@ N_EXAMPLES = 5  # example episodes printed per windowed behavior
 TODAY = datetime.date.today().isoformat()
 BEHAVIORS_DIR = ROOT / "Behaviors"
 TRACK_META = {"track_id", "n_frames", "duration_s", "too_short"}
+SKIPPED = []  # (folder, why) of behaviors with a rules.json that 7.1 leaves to 7.3 / 7.4
 
 
 def load_rules():
@@ -75,8 +78,13 @@ def load_rules():
         if not p.exists() or (BEHAVIORS != "all" and d.name not in BEHAVIORS):
             continue
         cfgp = d / "config.json"
-        if cfgp.exists() and json.load(open(cfgp)).get("builds_on"):
-            continue  # layered behaviors (built on other behaviors) are scored by 7.3, not here
+        cfg = json.load(open(cfgp)) if cfgp.exists() else {}
+        if cfg.get("builds_on"):
+            SKIPPED.append((d.name, "layered: 7.3"))  # built on other behaviors' results
+            continue
+        if cfg.get("type") == "multi_person_rule":
+            SKIPPED.append((d.name, "multi_person_rule: 7.4"))  # groups of people, not one person
+            continue
         out.append((d.name, json.load(open(p))))
     return out
 
@@ -299,7 +307,8 @@ def run_day(cfg, date, rules):
          f"{day['clip_id'].nunique()} clips, {len(day)} tracks -> {tracks.shape[0]} people (7.0's day table); "
          f"{len(frames)} frames inside the study area, processed at {fps:g} fps",
          ("height map: " + (f"{hmap.map_path(cfg).name} ({height_map.d['date']}, {len(height_map.d['clips'])} clips)"
-                            if height_map else "none (run 7.0)"))]
+                            if height_map else "none (run 7.0)")),
+         "skipped: " + (", ".join(f"{n} ({why})" for n, why in SKIPPED) or "none")]
     for name, rule in rules:
         exprs = parse_expressions(rule)
         missing = [n for n in rule.get("needs_features", rule_features(rule)) if n not in fr.REGISTRY]
