@@ -238,8 +238,9 @@ def switches(rule, rules, frames, tracks, rm, ctx, out_dir, clip_id, explained, 
                        "sup_score": math.nan, "missing_features": [], "partial": False, "excluded_by": None,
                        "scores": {}, "route": "primary"}
             else:
-                for c in rule["conditions"]:
-                    values[c["feature"]] = fr.REGISTRY[c["feature"]]["fn"](appr, ctx)
+                # feat, not f: f holds this track's frames and is used again below
+                for feat in dict.fromkeys(x for c in rule["conditions"] for x in re_.condition_features(c)):
+                    values[feat] = fr.REGISTRY[feat]["fn"](appr, ctx)
                 if "enters_site" in values and not re_.is_unknown(values["enters_site"]) and not bool(values["enters_site"]):
                     if abs(a0 - t_first) < 1e-6 and tid in explained:
                         neutral = explained[tid]
@@ -262,8 +263,9 @@ def switches(rule, rules, frames, tracks, rm, ctx, out_dir, clip_id, explained, 
                         "missing_features": ";".join(res["missing_features"]), "partial": res["partial"],
                         "enters_site_neutral": neutral})
             for c in rule["conditions"]:
-                row[f"score__{c['feature']}"] = res["scores"].get(c["feature"])
-                row[f"value__{c['feature']}"] = values.get(c["feature"])
+                row.update(a71.score_columns(c, res["scores"].get, lambda m: res.get("member_scores", {}).get(m["feature"])))
+                for feat in re_.condition_features(c):
+                    row[f"value__{feat}"] = values.get(feat)
             row.update({"switched_to": seq[0], "outcome": outcome,
                         "next_stop_follows": bool(k < len(stops) - 1 and b1 <= s1 + 1e-6),
                         "stop_duration": round(s1 - a1, 2) if last_walk is not None else round(s1 - s0, 2),
@@ -368,9 +370,15 @@ def run_day(cfg, date, rules, layered):
                          f"(req {r.req_score:.2f}, sup {r.sup_score:.2f}); outcome {r.outcome}, stop {r.stop_duration:.0f} s")
                 vals = []
                 for c in rule["conditions"]:
-                    v, s = r.get(f"value__{c['feature']}"), r.get(f"score__{c['feature']}")
-                    vv = "?" if re_.is_unknown(v) else (f"{v:.2f}" if isinstance(v, (float, np.floating)) else str(v))
-                    vals.append(f"{c['feature']} {vv}" + ("" if re_.is_unknown(s) else f" ({s:.2f})"))
+                    for m in re_.members(c):
+                        feat = m["feature"]
+                        v, s = r.get(f"value__{feat}"), r.get(f"score__{feat}")
+                        vv = "?" if re_.is_unknown(v) else (f"{v:.2f}" if isinstance(v, (float, np.floating)) else str(v))
+                        vals.append(f"{feat} {vv}" + ("" if re_.is_unknown(s) else f" ({s:.2f})"))
+                    if "feature" not in c:
+                        k = re_.condition_key(c)
+                        s = r.get(f"score__{k}")
+                        vals[-1] += f" -> {k} ({'?' if re_.is_unknown(s) else f'{s:.2f}'})"
                 L.append(f"      approach {r.approach_s:.1f} s: " + ";  ".join(vals)
                          + (f"  [enters_site neutral: {r.enters_site_neutral}]" if r.enters_site_neutral else "")
                          + f";  rejoined_route {'?' if pd.isna(r.rejoined_route) else f'{r.rejoined_route:.2f}'}")

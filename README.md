@@ -54,6 +54,7 @@ Whole numbers are main steps; decimals are smaller scripts that belong to the st
 | 3.0 | **Build calibration** | `Detection/calibration/3.0_build_homography.py` | once per camera position |
 | 3.1 | Draw study area | `Detection/calibration/3.1_draw_study_area.py` | once per camera position |
 | 3.2 | Draw obstructions | `Detection/calibration/3.2_draw_obstructions.py` | once per camera position |
+| 3.3 | Draw site elements (benches, tables, paths, zones) | `Detection/calibration/3.3_draw_site_elements.py` | once per site; each camera adds what it sees |
 | 4.0 | **Process footage** | `Detection/processing/4.0_process_footage.py` | every clip |
 | 4.1 | Check tracks | `Detection/processing/4.1_check_tracks.py` | every clip |
 | 4.2 | Lift pose to 3D | `Detection/processing/4.2_lift_pose3d.py` | every clip, and after 4.0 re-tracks it |
@@ -70,6 +71,7 @@ Whole numbers are main steps; decimals are smaller scripts that belong to the st
 | 8.1 | Behavioral map: where and when, and how much the numbers depend on each choice | `Naming_Behaviors/8.1_behavioral_map.ipynb` | when reviewing |
 | 8.2 | Quality: where the pipeline is uncertain, and which step each problem points at | `Naming_Behaviors/8.2_quality.ipynb` | when reviewing |
 | 9.0 | **Flag** | `Naming_Behaviors/9.0_flags.py` *(to build)* | every rule change |
+| all | Run everything overnight (4.0 → 8.0, camera by camera) | `Naming_Behaviors/run_overnight.py` | after a change that touches many steps |
 
 ### Principles
 
@@ -104,19 +106,57 @@ Shared code lives in unnumbered helpers (`homography_utils.py`, `tracking_utils.
 
 ## 0.0 Set up
 
+Fork the repo and clone your fork; you work in your own fork.
+
 1. Python 3.11+ in a conda or venv environment, then `pip install -r pyenv_requirements.txt`.
 2. ffmpeg (for `ffprobe`): `brew install ffmpeg`.
 3. Connect the footage drive and set its location in `Data/Data_Config/paths.yaml`
    (`working_root`, `footage_root`, and `ingest_root`, the folder new footage is dropped into). That file only says where the drives are; each
    script's SETTINGS say which site and camera to work on.
+   `footage_root` is the folder that **holds** `raw_video/`, not `raw_video` itself: 1.0 files
+   clips under `<footage_root>/raw_video/` and `project_config.clip_path` looks for them there, so
+   a `footage_root` ending in `/raw_video` points both at `raw_video/raw_video/`.
 4. YOLO weights download automatically the first time 4.0 runs.
 
 Without the drive you can still run everything from 4.1 on, and re-stitch with 4.0's
 `REUSE_DETECTIONS`, as long as the generated files are on your machine.
+`project_config.load_config` only prints a warning when the drive is missing, so 7.x, 8.x and
+the notebooks run without it.
 
 ---
 
 ## 1. Camera: once per camera position
+
+### Joining a site someone already filmed
+
+For teammates who filmed Columbus Park on the same days as `cam01a`–`c`:
+
+- **Reuse the site id `nycmancolumbuspark`**; don't create a new site. Before 1.0, add each
+  of your camera positions to `site.json` `cameras` under a new id numbered apart from
+  `cam01a`–`c` (`cam02a`, `cam03a`, …), with a `lens_profile` or `lens_mode`.
+- **From the day of filming you need:** the real start of each recording (1.0's `START`); the
+  camera model, resolution, fps and lens mode, with a matching profile in `Data/Lens_Profiles/`
+  (there now: `gopro_hero5black_1080p169_linear`, `gopro_hero5black_2p7k169_medium_60fps`,
+  `gopro_hero5black_2p7k169_wide_48fps`, `gopro_hero5black_2p7k169_wide_60fps`); and whether
+  the camera moved (each spot is its own id).
+- **Calibrate with the same letters on the same ground features as `cam01a`** (its
+  `homography/homo_pick_points.json` and the descriptions in its `field_measurements.yaml`), so
+  positions share the site frame. Check 3.0's `crs_note` in your bundle: the origin is the first
+  picked point and +x points toward the second (`origin = A, +x toward B` for `cam01a`–`c`). If
+  that point isn't in your view, your origin differs: check with Zach. Distances that aren't tape
+  measurements can be borrowed, as `cam01b` / `cam01c` did (3.0, *a nearby position*).
+- **Same dates**, so 7.0 / 8.0 put your results beside `cam01*`. Where views overlap, the same
+  person is in both cameras and 8.0 doesn't merge people across cameras: **don't add counts
+  across overlapping cameras.**
+
+### Filming: lessons from Columbus Park
+
+- **Mount the camera 4–6 m up and aim it more steeply.** From about 2.5 m at 24–30°, about a
+  third of detections in crowds had their legs hidden.
+- **Record at native resolution.** In the capture-settings test, 1080p reached a recall of only 0.67.
+- **Don't touch the camera while it records** (each move is a new position and a cut).
+- **Write down the real start time** of every recording.
+- **Plan the tape points** before you go (2.0).
 
 ### 1.0 Ingest footage
 
@@ -213,6 +253,22 @@ Trace fixed things that hide people (tree trunks, poles, kiosks) as they appear 
 from where they meet the ground to above head height. 4.0 uses them to tell *hidden* from
 *gone*. Press `h` to show where tracks end and start: clusters on one object are the
 obstructions that matter. Writes `obstructions_px.json`.
+
+### 3.3 Draw site elements
+
+The fixed things in the site, as named shapes in meters, so questions can say "near the tables" or
+"on the north path". Trace each one where it **meets the ground**, as with the study area: a bench's
+footprint, not its seat. Press `n` to close an outline or `l` to finish a line (a path's centre line, an
+entrance threshold), type its name, then press the number of its type (`bench`, `table`, `planter`,
+`path`, `entrance`, `zone`, `other`: the `TYPES` list in SETTINGS). `Tab` selects a shape, `e` renames
+it, `q` saves.
+
+There is **one file per site**, `Data/Sites/<site>/site_elements.geojson`, in the shared site frame.
+Every camera position adds to it; a name that is already there asks, in the window, whether to replace
+it (a camera that sees it better) or skip. Each element records the camera it was drawn from and the
+date. Every plan map draws them (map 1 is redrawn on save), and `report_utils.in_elements` /
+`nearest_element` select by them (*The report tables*). The file is committed (no people in it); the
+check image, `<camera>/checks/site_elements_<camera>.png`, shows people and is not.
 
 ---
 
@@ -389,27 +445,152 @@ Step 7 runs in order, each script one job:
   `Behaviors/Gathering/HANDOFF.md`).
 - **8.0** builds report tables and makes no decisions: every instance of every behavior (all
   statuses and confidences, counted or not, every flag as fired / unknown / not fired), people
-  present, recorded coverage and traveler paths, in `Data/Sites/<site>/reports/tables/`.
+  present, recorded coverage, traveler paths and everyone's movement, in `Data/Sites/<site>/reports/tables/`
+  (what each column means: *The report tables*, below).
   **8.1** (behavioral map, map 4) and **8.2** (quality) are notebooks that read only those tables;
   every filter, threshold and time interval is a setting there, counted through
   `Naming_Behaviors/report_utils.py`. Dry run 2026-12-02: no defaults chosen yet
   (`reports/section8_dry_run_<date>.md`).
+
+  **Sharing results and asking your own questions.** Someone who only wants to ask questions
+  needs two things, copied to the same paths in their fork: `Data/Sites/<site>/reports/tables/`
+  (with `build_report.txt`; `movement.csv.gz` travels with the tables) and each camera's
+  `<camera>/route_map/` folder. That is all 8.1 / 8.2 need: the plan base comes from the committed
+  calibration, study area and site elements. Every analysis lives
+  in Section 8, one folder per person in `Naming_Behaviors/8_analyses/<name>/` (see its
+  `README.md`). Results change when a new set of tables arrives; the `rule_version` column says
+  which rule scored each row.
 - **9.0** collects what needs a person's judgement: low confidence, look-alikes, rules that
   disagree. Reviewing them produces a revised rule version (back to 6.0), not a silent fix.
+
+### The report tables
+
+One folder, `Data/Sites/<site>/reports/tables/`, rebuilt by every 8.0 run. Throughout: **times** are
+seconds since midnight of `date` (`start_s`, `end_s`, `t_s`), with clock strings beside them;
+**positions** (`x`, `y`) are meters in the site frame (the calibration's `crs_note`: origin at point A,
++x toward B, for Columbus Park). `counted` = 7.0 counts the person: they had a trusted or held ground
+position at least once. `image_only` = never placed on the ground, only seen in the image (often a
+fragment of someone hidden behind someone else). In these tables one is the opposite of the other.
+
+**`instances.csv`**: one row per instance of a behavior, all of them (every status and confidence).
+What an instance is, and where its `x`, `y` comes from:
+
+| Behavior | Instance | `x`, `y` |
+|---|---|---|
+| Sitting, Standing (and any episode rule) | `episode`: a run of windows that meet the rule | median of the person's ground position over the episode |
+| Traveling Through | `person`: the whole person | median over the whole person, roughly the middle of the path (`paths.csv.gz` has all of it) |
+| BehaviorSwitch | `stop`: one stop, possibly several postures | median of the stop's sitting / standing episodes |
+
+| Column | Meaning |
+|---|---|
+| `instance_id` | `<yyyymmdd>_<camera>_<behavior>_v<version>_<n>`: a running number after sorting (see below) |
+| `site`, `date`, `camera` | where and which day |
+| `recording_id`, `clip_id` | the recording, and the clip the instance starts in |
+| `behavior`, `rule_version`, `instance_type` | which rule scored it; `episode`, `person` or `stop` |
+| `person_id` | 7.0's person, `<yyyymmdd>_<camera>_p<n>`, unique within one date and camera |
+| `track_id` | 7.1's number for that person on that day (not 4.0's track: that is in `presence.csv`) |
+| `counted`, `image_only` | as above |
+| `start_s`, `end_s`, `start_clock`, `end_clock`, `duration_s` | when (s since midnight; clock; length in s) |
+| `x`, `y` | m, site frame (table above) |
+| `confidence` | 0–1; empty when the rule could not score it |
+| `status` | `evaluated` (scored), `excluded` (an exclusion fired: confidence 0), `cannot_evaluate` (a required feature unknown), `below_min_duration` (shorter than the rule's minimum), `too_short` (a person shorter than the rule's `min_track_s`: not scored), `too_short_to_measure` (BehaviorSwitch: approach too short to measure) |
+| `route` | `primary`, or `fallback:<feature>` when a condition's fallback stood in |
+| `partial`, `missing_features` | a feature was unknown (counted as 0.5 if supporting); which ones, `;`-separated |
+| `excluded_by` | the exclusion that fired |
+| `censored_start`, `censored_end` | the instance starts / ends within 1 s (`CENSOR_TOL_S`) of the edge of recorded coverage (recording start or end, a usable-range cut, a clip not processed), so it may have begun earlier or gone on later; chapter joins are not edges |
+| `edge_before_s`, `edge_after_s` | s from the instance to those edges, to choose another tolerance |
+| `posture_sequence`, `switched_to`, `outcome`, `stop_duration`, `approach_s` | BehaviorSwitch only: e.g. `sitting>standing`; first posture; `paused` / `ended` / `unclear`; stop length (s); approach length (s) |
+| `routed_source` | Traveling Through: `routed_tracks` (re-scored with the route map) or `tracks` |
+| `value__route_similarity`, `value__speed_median` | 0–1; m/s (Traveling Through, BehaviorSwitch) |
+| `source_file` | the 7.1 / 7.3 file it came from |
+
+**`flags.csv`**: one row per instance × flag or confusion named in that behavior's `rules.json`:
+`instance_id`, `behavior`, `name`, `type` (`flag` / `confusion`), `state` (`fired`, `not_fired`, or
+`unknown`: the rule couldn't check it, because a feature is missing, the text didn't parse, or the
+instance is `too_short`), `kind` (`finding`, `check`, `quality` from `report_flag_kinds.csv`, else `unsorted`).
+
+**`presence.csv`**: one row per person span, i.e. one 4.0 track of a person in one clip: `person_id`,
+`date`, `camera`, `clip_id`, `track_id` (4.0's track in that clip), `start_s`, `end_s`, `counted`,
+`image_only`, `position_quality_trusted` / `_held` / `_estimated` (share of the person's detections
+with that kind of ground position, 0–1).
+
+**`coverage.csv`**: one row per clip in the manifest: `date`, `camera`, `recording_id`, `clip_id`,
+`chapter`, `start_s` / `end_s` and clocks (the usable range), `duration_s` (usable length, s),
+`processed` (tracked by 4.0). Use it for minutes recorded per interval.
+
+**`paths.csv.gz`**: Traveling Through instances only, one row per instance per second: `instance_id`,
+`person_id`, `t_s` (the second), `x`, `y` (median that second), `position_source` (most common 5.0 source:
+`ankle`, `proportion`, `held`, `held_back`, `box`, or `none` when there was no point that second).
+
+**`movement.csv.gz`**: everyone, not only travelers: one row per person per second (`PATH_STEP_S`):
+`date`, `camera`, `person_id`, `clip_id`, `track_id` (4.0's), `t_s`, `clock`, `x`, `y` (median that
+second), `position_source`, `counted`, `image_only`, `in_study_area`. Only seconds with a ground
+position: people never placed on the ground have no rows, nor do people 5.0 never saw inside the study
+area (5.0 keeps only frames inside it, so `in_study_area` is always True here). `build_report.txt`
+counts both per camera-day, with each camera-day's size (flagged over 50 MB, never shrunk).
+
+**`instance_id` and `person_id` are not stable from one set of tables to the next.** `instance_id` is a
+running number after sorting; `person_id` changes whenever tracking changes (a re-run of 4.0 or 7.0).
+Analyses compare counts and maps, never ids.
+
+**Selecting by site element** (3.3): `report_utils.in_elements(df, site, names=…, types=…, buffer_m=…)`
+keeps the rows of `instances` or `movement` inside (or within `buffer_m` of) the chosen elements, e.g.
+`types=["bench"], buffer_m=0.5`; `report_utils.nearest_element(df, site)` adds each row's nearest
+element and its distance in meters.
+
+**Adding clip context.** Weather, light, events and interventions are per clip in
+`Data/footage_manifest.csv` (committed), so join them by `clip_id`:
+
+```python
+import pandas as pd
+I = pd.read_csv("Data/Sites/nycmancolumbuspark/reports/tables/instances.csv")
+M = pd.read_csv("Data/footage_manifest.csv", usecols=["clip_id", "weather", "light", "holiday_or_event", "intervention_state", "special_note"])
+I = I.merge(M, on="clip_id", how="left")
+```
+
+> Columbus Park: `weather`, `light`, `holiday_or_event`, `intervention_state` and `split` are blank for
+> all 21 clips; `special_note` is filled for the 3 clips with a cut (`usable_start_s` / `usable_end_s`).
+> Filled from the files and ingest: `date`, `start_time`, `duration_s`, `fps`, `resolution`, `lens_mode`,
+> `recording_id`, `chapter`. Fill the blanks by hand (1.0) before relying on them.
+
+### Running everything overnight
+
+`Naming_Behaviors/run_overnight.py` runs the chain camera by camera, unattended: 4.0 (new clips,
+then re-tracking every tracked clip), 4.1, 4.2, 5.0, 5.1, 7.0–7.3, then 8.0 over every camera.
+Each step is the script itself, run in its own process with its SETTINGS set from here; a clip that
+fails is logged and the next one runs. Connect the drive, plug the Mac in, then:
+
+1. Set `SITE`, and list the positions in `CAMERAS`, in the order to run them. Each entry is a dict:
+   - `camera`: the position id
+   - `date`: the recording day (for 9.0 / 9.2)
+   - `FILL_START_TIMES`: fill the manifest's missing `start_time` from each MP4's creation time
+     (the manifest is backed up first)
+   - `DETECT_UNTRACKED`: run 4.0's detector on clips not yet tracked (needs the footage drive)
+   - `REVIEW_BATCH`: write a 9.0 review batch on that camera's final tracking
+   - `CVAT_SAMPLES`: write 9.2 CVAT samples (needs the footage drive)
+2. Run once with `DRY_RUN = True`: it prints the plan, start-time estimates and counts and runs
+   nothing. Then set `DRY_RUN = False` and run. (`START_AT_7 = True` skips 4.0–5.1 when tracks and
+   features are current.)
+3. In the morning open `Data/Sites/<site>/reports/overnight_<date>.md`: the checklist at its top
+   says what to do next. Everything every step printed is in `overnight_<date>.log` beside it.
+
+`FILL_START_TIMES` and `ANCHOR_CLIP` are Columbus Park-specific (the GoPro clock was never set, so
+`cam01a`'s start times are estimated from `cam01c`'s). Teammates set `START` at ingest (1.0) and
+keep `FILL_START_TIMES` False.
 
 ---
 
 ## Maps
 
 All maps of a camera position share one base (`Detection/calibration/plan_maps.py`): the same
-extent, 1 m grid, camera view and study area, so they line up side by side.
+extent, 1 m grid, camera view, study area and site elements (3.3), so they line up side by side.
 
 | Map | Made by | Shows | File |
 |---|---|---|---|
 | 1 Scene | 3.0, 3.1 | the frame with the ground grid, next to the plan with points and tape measurements | `homography/scene.png` |
 | 2 People | 4.1 | every detected foot point, plus density | `checks/<clip_id>/people_plan.png` |
 | 3 Movement | 4.1 | all tracks; problems only | `checks/<clip_id>/tracks_plan.png` |
-| 4 Behavior | 8.1 (from 8.0's tables) | each instance coloured by confidence (or hexbin), per behavior and per time interval; traveler paths over the route map | `Naming_Behaviors/8.1_behavioral_map.ipynb` |
+| 4 Behavior | 8.1 (from 8.0's tables) | each instance coloured by confidence (or hexbin), per behavior and per time interval; everyone's movement per interval (`movement.csv.gz`) and a sample of whole paths; traveler paths over the route map | `Naming_Behaviors/8.1_behavioral_map.ipynb` |
 
 ---
 
@@ -439,15 +620,17 @@ Negotiating-Space/
 │   ├── footage_manifest.csv   one row per clip
 │   ├── Data_Config/paths.yaml where the drives are
 │   ├── Lens_Profiles/         per device + lens mode + resolution
-│   └── Sites/<site>/<camera>/ calibration bundle, study area, obstructions, homography inputs
+│   └── Sites/<site>/          site.json, site_elements.geojson (3.3); <camera>/: calibration bundle, study area, obstructions, homography inputs
 ├── Detection/                 steps 1–5: measure
 │   ├── ingest/                1.0
-│   ├── calibration/           2.0–3.2, homography_utils.py, plan_maps.py
+│   ├── calibration/           2.0–3.3, homography_utils.py, plan_maps.py
 │   ├── processing/            4.0–4.3, tracking_utils.py, groundbased_tracker.py, pose3d_lift.py, TRACKING.md
 │   ├── features/              5.0, 5.1, feature_registry.py, body_geometry.py, features.csv
 │   └── legacy_wildtrack/      WILDTRACK test-dataset scripts (not in the main flow)
 ├── Behaviors/<Name>/          6.0: one folder per behavior
 ├── Naming_Behaviors/          7.0–9.0: interpret (7.0 day + height map, 7.1 rules, 7.2 route map, 7.3 layered, 7.4 groups; rule_engine.py, day_assembly.py)
+│   ├── run_overnight.py       the whole chain, camera by camera, with a morning report
+│   └── 8_analyses/<name>/     one folder per person's own Section 8 analyses
 ├── models/motionbert/         4.2's 3D lifter (git-ignored; README 4.2)
 └── Test/                      experiment notebooks (capture settings, tracker comparison, 3D pose lift)
 ```
@@ -457,12 +640,15 @@ Negotiating-Space/
 | Step | State |
 |---|---|
 | 1.0–3.2 | built; Columbus Park `cam01a`, `cam01b`, `cam01c` calibrated (provisional) |
+| 3.3 | built; Columbus Park's elements not drawn yet |
 | 4.0–5.1 | built; all Columbus Park footage processed (18 clips, about 2 h 45 min) |
 | 6.0 | behavior folders and rule schema in place; three draft rules |
 | 7.0–7.3 | built; run on all of `cam01c` |
 | 7.4 | skeleton (loading and output contract); Gathering's method to build |
 | 8.0–8.2 | built (dry run, no defaults chosen); run on `cam01c` 2026-12-02 |
 | 9.0 | to build |
+| `run_overnight.py` | built; runs 4.0 → 8.0 for `cam01a`, `cam01b`, `cam01c` |
+| `8_analyses/` | folder and rules in place; no analyses yet |
 
 Detection, tracking and features were first tested against ground truth on WILDTRACK (a
 public ETH Zurich plaza dataset); the settings were then chosen on hand-labelled Columbus

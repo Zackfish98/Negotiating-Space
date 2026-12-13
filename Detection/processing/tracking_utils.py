@@ -167,13 +167,15 @@ def det_signatures(dh, frame_col="frame"):
     return out
 
 
-def run_groundbased(det, g, R, fps, params=GROUNDBASED_PARAMS, frame_col="frame", sigs=None, multi=None, stats=None):
+def run_groundbased(det, g, R, fps, params=GROUNDBASED_PARAMS, frame_col="frame", sigs=None, multi=None, stats=None,
+                    gate_mask=None):
     """GroundBased tracker over all processed frames. Returns (track id per detection (-1 = none),
     position_held per detection). Without multi, only detections with a ground point are tracked
     (as before). With multi = {held_iou, held_hue, held_iou_no_hue, start_untrusted}, detections
     with no trusted ground point (g NaN) are matched by box overlap + hue (sigs, det_signatures)
     and hold their track's last trusted position (groundbased_tracker docstring). stats (dict), if
-    given, receives n_held_refused: held continuations refused by held exclusivity."""
+    given, receives n_held_refused: held continuations refused by held exclusivity. gate_mask (per detection): where the
+    swap gate applies (None = everywhere)."""
     from groundbased_tracker import GroundBasedTracker
 
     trk = GroundBasedTracker(fps, a2=params.get("a1", 30), **params, **(multi or {}))
@@ -190,10 +192,12 @@ def run_groundbased(det, g, R, fps, params=GROUNDBASED_PARAMS, frame_col="frame"
         gi = np.where(ok[idx][:, None], g[idx], np.nan)
         Ri = np.where(ok[idx][:, None, None], R[idx], np.eye(2))
         ids[idx], held[idx] = trk.update(gi, Ri, conf[idx], boxes=boxes[idx],
-                                         sigs=[sigs[i] for i in idx] if sigs is not None else None, return_held=True)
+                                         sigs=[sigs[i] for i in idx] if sigs is not None else None, return_held=True,
+                                         gated=None if gate_mask is None else gate_mask[idx])
     if stats is not None:
         stats["n_held_refused"] = trk.n_refused
         stats["n_held_refused_why"] = dict(trk.n_refused_why)
+        stats["n_gate_ended"] = trk.n_gate_ended
         frame_idx = list(det.groupby(frame_col).indices.values())
         stats["gate_events"] = [(int(frame_idx[u][j]), tid, why) for u, tid, j, why in trk.gate_events]  # (row, raw track, why)
     return ids, held
@@ -412,17 +416,27 @@ def _positioned_ends(g, t, P, end_k):
     return out
 
 
+def _upper(B):
+    """Head-and-shoulders region of each box: its top, as tall as the box is wide (or the whole box if shorter)."""
+    B = np.asarray(B, float)
+    w = B[:, 2] - B[:, 0]
+    return np.column_stack([B[:, 0], B[:, 1], B[:, 2], np.minimum(B[:, 3], B[:, 1] + w)])
+
+
 def _image_ends(t, B, k=5):
     """same_spot_image: median box of the first / last k detections and whether the piece is still in
     the image there (box bottom-centre moved < IMG_STILL_FRAC x box width over SAME_SPOT_STILL_S):
     iB0, iB1, istill0, istill1. Needs no ground position (people hidden behind people)."""
-    def still(sel):
+    def still(sel, top=False):
         b = B[sel]
         if len(b) < 3:
             return False
-        c = np.column_stack([(b[:, 0] + b[:, 2]) / 2, b[:, 3]])
+        c = np.column_stack([(b[:, 0] + b[:, 2]) / 2, b[:, 1] if top else b[:, 3]])
         return float(np.linalg.norm(c[-1] - c[0])) < IMG_STILL_FRAC * float(np.median(b[:, 2] - b[:, 0]))
+    U = _upper(B)
     return {"iB0": np.median(B[:k], axis=0), "iB1": np.median(B[-k:], axis=0),
+            "uB0": np.median(U[:k], axis=0), "uB1": np.median(U[-k:], axis=0),
+            "ustill0": still(t <= t[0] + SAME_SPOT_STILL_S, True), "ustill1": still(t >= t[-1] - SAME_SPOT_STILL_S, True),
             "iH0": float(np.median(B[:k, 3] - B[:k, 1])), "iH1": float(np.median(B[-k:, 3] - B[-k:, 1])),
             "istill0": still(t <= t[0] + SAME_SPOT_STILL_S), "istill1": still(t >= t[-1] - SAME_SPOT_STILL_S)}
 
@@ -505,7 +519,7 @@ def stitch(tracks, slack_m, tau, max_speed=1.5, max_gap_s=5.0, dist_per_m=0.02,
            obst_max_gap_s=30.0, obst_reach_m=6.0, obst_look_s=600.0,
            same_spot_max_m=0.6, same_spot_max_gap_s=30.0, use_estimated=False,
            same_spot_image=False, image_iou_min=0.5, estimated_widen=2.0, estimated_max_m=np.inf,
-           same_spot_tau=None, same_spot_box_ratio=None, stats=None):
+           same_spot_tau=None, same_spot_box_ratio=None, stats=None, image_region="box"):
     """Join track A (ends) to track B (starts later), one-to-one, by clothing hue (Bhattacharyya
     distance, averaged over shared body parts; must be <= tau) plus a distance penalty, so a near
     candidate beats a slightly better-coloured far one. When unsure, don't join: a split track costs
@@ -539,6 +553,9 @@ def stitch(tracks, slack_m, tau, max_speed=1.5, max_gap_s=5.0, dist_per_m=0.02,
     same-spot joins need the two pieces' box heights (median of the last / first 5) to agree within this
     ratio (None = no guard): a standing person leaning over a seated one is not the seated one. Joins whose
     hue passes only the looser limit are marked loose_hue. stats (dict) receives box_guard_refused.
+    image_region: "box" = same_spot_image measures stillness (box bottom-centre) and overlap on the whole box; "upper" = on
+    the head and shoulders (the top of the box, as tall as it is wide; stillness of its top-centre), so a seated person
+    whose legs are covered and uncovered doesn't look like moving.
     use_estimated: pieces without a trusted / held point at an end may use their estimated points
     (est_x / est_y, 4.0) for open / exit joins, with the reach widened by estimated_widen x their
     combined uncertainty (0 = the plain reach rule), and never farther apart than estimated_max_m;
@@ -569,9 +586,11 @@ def stitch(tracks, slack_m, tau, max_speed=1.5, max_gap_s=5.0, dist_per_m=0.02,
                     d, est, widen = float(np.linalg.norm(pb - pa)), True, estimated_widen * float(np.hypot(sa, sb))
                     if d > estimated_max_m:
                         d, est, widen = np.nan, False, 0.0  # too far apart to trust the estimates
+            up = image_region == "upper"
             img_spot = (same_spot_image and a_kind not in EXITS and a_kind != "obstruction" and b_kind not in EXITS
-                        and a.get("istill1") and b.get("istill0") and 0 < gap <= same_spot_max_gap_s
-                        and _box_iou(a["iB1"], b["iB0"]) >= image_iou_min)
+                        and a.get("ustill1" if up else "istill1") and b.get("ustill0" if up else "istill0")
+                        and 0 < gap <= same_spot_max_gap_s
+                        and _box_iou(a["uB1" if up else "iB1"], b["uB0" if up else "iB0"]) >= image_iou_min)
             same_spot = (a_kind not in EXITS and a_kind != "obstruction" and b_kind not in EXITS
                          and a.get("still1") and b.get("still0") and a.get("qP1") is not None
                          and b.get("qP0") is not None and 0 < b["qT0"] - a["qT1"] <= same_spot_max_gap_s

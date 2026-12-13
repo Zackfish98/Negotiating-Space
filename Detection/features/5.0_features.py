@@ -153,7 +153,7 @@ def clip_features(cfg, clip_id, boundary, camera, image_h):
     keep = ["track_id", "clip_frame", "frame", "t_s", "position_x", "position_y", "position_source",
             "ground_x", "ground_y", "in_study_area", "sx", "sy", "speed", "in_stop", "moving",
             "hip_angle", "knee_angle_l", "knee_angle_r", "torso_offset", "facing_x", "facing_y", "head_h", "shoulder_h",
-            "standing_ref", "hip_gx_stand", "hip_gy_stand", "hip_gx_seat", "hip_gy_seat",
+            "standing_ref", "hip_gx_stand", "hip_gy_stand", "hip_gx_seat", "hip_gy_seat", "leg_tilt", "torso_tilt",
             "foot_x", "foot_y", "x1", "y1", "x2", "y2",
             "box_x", "box_y", "ankle_x", "ankle_y", "proportion_x", "proportion_y",
             "uncertainty_m", "uncertainty_provisional", "cut_off", "legs_hidden",

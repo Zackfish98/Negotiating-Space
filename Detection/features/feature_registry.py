@@ -36,6 +36,9 @@ MIN_SHOULDER_PX = 10  # shoulder width in pixels under this (side-on or far) = n
 MIN_POSE_FRAMES = 3  # track-level pose values need at least this many frames with a value, else NaN
 MIN_TRAVEL_M = 1.0  # torso vs travel only where displacement over SPEED_WINDOW_S is at least this
 SEATED_HIP_MAX_DEG = 130  # a hip condition that tops out below this is seated (Sitting <= 125, Standing >= 130)
+# window features that have a per-frame column (measure_frames): a rule's posture condition is
+# tested frame by frame on these (posture_hold_ratio, episode_displacement)
+FRAME_COLUMN = {"hip_angle_window": "hip_angle", "leg_tilt_window": "leg_tilt", "torso_tilt_window": "torso_tilt"}
 
 # COCO keypoint indices
 L_SHOULDER, R_SHOULDER, L_HIP, R_HIP, L_KNEE, R_KNEE, L_ANKLE, R_ANKLE = 5, 6, 11, 12, 13, 14, 15, 16
@@ -122,7 +125,9 @@ def measure_frames(track, fps, cam=None):
     """Per-frame measurements for one track (rows sorted by frame). Adds:
     t_s, sx, sy (smoothed ground position, m), speed (m/s), in_stop, moving,
     hip_angle (deg), knee_angle_l / knee_angle_r (deg), and with a camera model:
-    torso_offset (deg), facing_x/y (unit vector), head_h (m), shoulder_h (m), standing_ref (m), hip_gx/gy_stand and _seat (m)."""
+    torso_offset (deg), facing_x/y (unit vector), head_h (m), shoulder_h (m), standing_ref (m), hip_gx/gy_stand and _seat (m),
+    leg_tilt / torso_tilt (deg, 0-90: ankle midpoint -> hip midpoint, hip midpoint -> shoulder midpoint,
+    against true vertical at that spot; see _tilts)."""
     f = track.sort_values("frame").copy()
     f["t_s"] = f["frame"] / fps
     t = f["t_s"].to_numpy()
@@ -160,7 +165,8 @@ def measure_frames(track, fps, cam=None):
         f["hip_angle"] = np.nanmean(np.column_stack([_angle(ls, lh, lk), _angle(rs, rh, rk)]), axis=1)
     f["knee_angle_l"], f["knee_angle_r"] = _angle(lh, lk, la), _angle(rh, rk, ra)
 
-    for c in ("torso_offset", "facing_x", "facing_y", "head_h", "shoulder_h", "standing_ref", "hip_gx_stand", "hip_gy_stand", "hip_gx_seat", "hip_gy_seat"):
+    for c in ("torso_offset", "facing_x", "facing_y", "head_h", "shoulder_h", "standing_ref", "hip_gx_stand", "hip_gy_stand",
+              "hip_gx_seat", "hip_gy_seat", "leg_tilt", "torso_tilt"):
         f[c] = np.nan
     if cam is None:
         return f
@@ -207,7 +213,35 @@ def measure_frames(track, fps, cam=None):
     for name, hh in (("stand", bg.HIP_H_STANDING), ("seat", bg.HIP_H_SEATED)):
         g = cam.project_at_height(hip, hh)
         f[f"hip_gx_{name}"], f[f"hip_gy_{name}"] = g[:, 0], g[:, 1]
+
+    # leg and torso tilt against true vertical (bg.mid: one side alone if only one is confident)
+    ankle, shoulder = bg.mid(la, ra), bg.mid(ls, rs)
+    f["leg_tilt"] = _tilts(cam, ankle, hip)
+    f["torso_tilt"] = _tilts(cam, hip, shoulder)
     return f
+
+
+def _tilts(cam, low, high):
+    """Angle (deg, 0-90) between each segment low -> high (pixels, N x 2) and true vertical through
+    its lower point; NaN where either end is missing.
+
+    Points are undistorted first (cam._undistort when the camera has one: the frame_size ->
+    fitted_size rescale and the lens). Vertical lines in the world meet at the vertical vanishing
+    point v = K @ R[:, 2] (the image of the world's z direction), so the vertical through pixel p
+    is the line p -> v (direction v[:2] when v is at infinity, |v[2]| ~ 0). The tilt is the
+    undirected acute angle, so leaning toward either side reads the same."""
+    und = getattr(cam, "_undistort", None)
+    a = und(low) if und else np.asarray(low, float).reshape(-1, 2)
+    b = und(high) if und else np.asarray(high, float).reshape(-1, 2)
+    v = cam.K @ cam.R[:, 2]
+    if abs(v[2]) < 1e-9 * max(1.0, np.abs(v[:2]).max()):
+        w = np.broadcast_to(v[:2], a.shape)
+    else:
+        w = v[:2] / v[2] - a
+    u = b - a
+    with np.errstate(invalid="ignore", divide="ignore"):
+        cos = np.abs((u * w).sum(1)) / (np.linalg.norm(u, axis=1) * np.linalg.norm(w, axis=1))
+        return np.degrees(np.arccos(np.clip(cos, 0, 1)))
 
 
 def _inside(frames):
@@ -360,6 +394,24 @@ def hip_angle_window(frames, ctx):
     return _nanmedian(frames["hip_angle"])
 
 
+@feature("leg_tilt_window", scale="window")
+def leg_tilt_window(frames, ctx):
+    """Window median angle between the line from the ankle midpoint to the hip midpoint and true vertical at that spot (through the camera model); confident keypoints only
+
+    Median of the frame column leg_tilt (measure_frames, _tilts) over frames where it is known;
+    NaN if none (or without a camera model)."""
+    return _nanmedian(frames["leg_tilt"]) if "leg_tilt" in frames else math.nan
+
+
+@feature("torso_tilt_window", scale="window")
+def torso_tilt_window(frames, ctx):
+    """Window median angle between the line from the hip midpoint to the shoulder midpoint and true vertical at that spot (through the camera model); confident keypoints only
+
+    Median of the frame column torso_tilt (measure_frames, _tilts) over frames where it is known;
+    NaN if none (or without a camera model)."""
+    return _nanmedian(frames["torso_tilt"]) if "torso_tilt" in frames else math.nan
+
+
 @feature("folded_leg_count", scale="window")
 def folded_leg_count(frames, ctx):
     """Number of legs (0-2) whose median hip-knee-ankle angle is under 130 degrees
@@ -431,8 +483,8 @@ def posture_duration(frames, ctx):
 
 
 def _meets_hip(a, cond):
-    """True where values meet a condition {op, value} (no tolerance): the rule's hip_angle_window
-    condition, or its fallback on the shoulder ratio. NaN never meets."""
+    """True where values meet a condition {op, value} (no tolerance): a posture condition's feature
+    (hip angle, tilt), or the hip condition's fallback on the shoulder ratio. NaN never meets."""
     op, v = cond["op"], cond["value"]
     if op == "between":
         return (a >= v[0]) & (a <= v[1])
@@ -443,17 +495,44 @@ def _meets_hip(a, cond):
     raise ValueError(op)
 
 
+def _posture_condition(ctx):
+    """The behavior's posture condition: ctx["posture_condition"] (a rule condition: one feature in
+    FRAME_COLUMN, or an any_of / all_of group of them), else ctx["hip_condition"] {op, value}
+    (older callers) as a hip_angle_window condition."""
+    pc = ctx.get("posture_condition")
+    return pc if pc is not None else dict(ctx["hip_condition"], feature="hip_angle_window")
+
+
+def _is_hip(cond):
+    return cond.get("feature") == "hip_angle_window"
+
+
+def _cond_holds(frames, c):
+    """(holds, known) per frame for one condition or group (no tolerance). any_of: holds if any
+    member holds, known if any is known; all_of: holds if all hold, known if all are known."""
+    if "feature" in c:
+        col = FRAME_COLUMN[c["feature"]]
+        a = frames[col].to_numpy(float) if col in frames else np.full(len(frames), np.nan)
+        known = ~np.isnan(a)
+        return np.asarray(_meets_hip(pd.Series(a), c), bool) & known, known
+    kind = "any_of" if "any_of" in c else "all_of"
+    parts = [_cond_holds(frames, m) for m in c[kind]]
+    H = np.array([h for h, _ in parts]).reshape(len(parts), len(frames))
+    K = np.array([k for _, k in parts]).reshape(len(parts), len(frames))
+    return (H.any(0), K.any(0)) if kind == "any_of" else (H.all(0), K.all(0))
+
+
 def _holds(frames, ctx):
-    """(holds, known) per frame. A frame holds the posture if its hip angle meets the rule's hip
-    condition, or, when its hip angle is unknown, if its shoulder ratio (shoulder_h / the height
-    map's reference at its position) meets the rule's fallback condition
+    """(holds, known) per frame. A frame holds the posture if its per-frame values (FRAME_COLUMN)
+    meet the behavior's posture condition (_posture_condition). When that is the hip_angle_window
+    condition and a frame's hip angle is unknown, the frame holds if its shoulder ratio
+    (shoulder_h / the height map's reference at its position) meets the rule's fallback condition
     (ctx["fallback_condition"], ctx["height_map"]; skipped if either is missing). known = the
-    frame has a hip angle or, for the fallback, a shoulder ratio."""
-    a = frames["hip_angle"].to_numpy(float)
-    known = ~np.isnan(a)
-    holds = np.asarray(_meets_hip(pd.Series(a), ctx["hip_condition"]), bool) & known
+    frame has the values the condition needs or, for the fallback, a shoulder ratio."""
+    pc = _posture_condition(ctx)
+    holds, known = _cond_holds(frames, pc)
     fb, hm = ctx.get("fallback_condition"), ctx.get("height_map")
-    if fb is not None and hm is not None and "shoulder_h" in frames and len(frames):
+    if _is_hip(pc) and fb is not None and hm is not None and "shoulder_h" in frames and len(frames):
         r = hm.frame_ratios(frames)
         use = ~known & ~np.isnan(r)
         holds[use] = np.asarray(_meets_hip(pd.Series(r[use]), fb), bool)
@@ -463,12 +542,13 @@ def _holds(frames, ctx):
 
 @feature("posture_hold_ratio", scale="episode")
 def posture_hold_ratio(frames, ctx):
-    """Share of episode frames meeting the behavior's hip-angle condition
+    """Share of episode frames meeting the behavior's posture condition
 
-    ctx["hip_condition"] is the rule's hip_angle_window condition (op, value). Where a frame's
-    hip angle is unknown and the rule has a fallback (ctx["fallback_condition"], with the height
-    map in ctx), the frame's shoulder ratio is tested against the fallback instead. Frames with
-    neither are left out of the share; NaN if none have one."""
+    ctx["posture_condition"] is the behavior's posture condition (its hip_angle_window condition,
+    or a tilt condition / any_of / all_of group; see _holds); older callers pass ctx["hip_condition"]
+    (op, value). Where a frame's hip angle is unknown and the hip condition has a fallback
+    (ctx["fallback_condition"], with the height map in ctx), the frame's shoulder ratio is tested
+    against the fallback instead. Frames with neither are left out of the share; NaN if none have one."""
     if not len(frames):
         return math.nan
     holds, known = _holds(frames, ctx)
@@ -480,9 +560,9 @@ def episode_displacement(frames, ctx):
     """Max distance from the episode's start position, measured from the body (hip midpoint projected to ground), not the box bottom
 
     Hip midpoint projected to the ground from an assumed hip height (seated 0.5 m when the
-    rule's hip condition tops out below SEATED_HIP_MAX_DEG, else standing 0.9 m), over the
-    episode's frames that hold the posture (_holds: the hip condition, or the shoulder-ratio
-    fallback where the hip angle is unknown), smoothed like the track (rolling median of
+    behavior's posture condition is a hip_angle_window condition topping out below
+    SEATED_HIP_MAX_DEG, else standing 0.9 m), over the episode's frames that hold the behavior's
+    posture condition (_holds; with the shoulder-ratio fallback where the hip angle is unknown), smoothed like the track (rolling median of
     SMOOTH_N). Where a holding frame's hips aren't visible, the track's ground position
     (position_x/y) stands in; episode_displacement_source says which were used. Start = the
     first holding frame. NaN with fewer than 2 such frames.
@@ -497,9 +577,11 @@ def episode_displacement(frames, ctx):
 
 
 def _displacement_points(frames, ctx):
-    cond = ctx["hip_condition"]
-    top = cond["value"][1] if cond["op"] == "between" else (cond["value"] if cond["op"] in ("<", "<=") else math.inf)
-    which = "seat" if top < SEATED_HIP_MAX_DEG else "stand"
+    cond = _posture_condition(ctx)
+    which = "stand"
+    if _is_hip(cond):
+        top = cond["value"][1] if cond["op"] == "between" else (cond["value"] if cond["op"] in ("<", "<=") else math.inf)
+        which = "seat" if top < SEATED_HIP_MAX_DEG else "stand"
     if not len(frames):
         return np.empty((0, 2)), np.array([], object)
     holds, _ = _holds(frames, ctx)

@@ -13,20 +13,22 @@ counts the same way. A teammate needs only reports/tables/ (and the plan base, r
 READS   Data/Sites/<SITE>/rule_results/<site>_<date>_<camera>_<behavior>_v<version>_<kind>.csv (7.1 / 7.3;
             not archive/): kind episodes (Sitting, Standing, any episode rule), routed_tracks (Traveling
             Through; falls back to its tracks file, recorded in routed_source), switches (BehaviorSwitch).
-            Any new behavior is picked up from the file names; two versions of one behavior are both kept.
+            Any new behavior is picked up from the file names; two versions of one behavior are both kept
+            (listed at the top of build_report.txt; report_utils.select(rule_versions="latest") keeps the highest).
             windows files are per-window detail, not instances: not read.
         rule_results/day/<site>_<date>_<camera>_day.csv (7.0: person spans, counted, image_only,
             position_quality_*) and _chapter_links.csv
         Data/footage_manifest.csv (coverage: date, start_time, duration_s, usable_start_s / usable_end_s,
             recording_id, chapter, tracked)
         Behaviors/*/rules.json (each behavior's flags and confusions), Naming_Behaviors/report_flag_kinds.csv
-        <camera>/features/<clip_id>_features_frames.csv (5.0; positions for paths.csv.gz only)
+        <camera>/features/<clip_id>_features_frames.csv (5.0; positions for paths.csv.gz and movement.csv.gz)
 WRITES  Data/Sites/<SITE>/reports/tables/ (git-ignored):
         instances.csv     one row per instance (episode / person / stop), all of them
         flags.csv         one row per instance x flag or confusion named in its behavior's rules.json
         presence.csv      one row per person span (7.0's day table)
         coverage.csv      one row per recorded clip span (manifest usable range)
         paths.csv.gz      Traveling Through instances' ground positions at 1 Hz
+        movement.csv.gz   every person's ground positions at 1 Hz (people never placed on the ground: no rows)
         build_report.txt  rows in / out, counts by behavior x status, flags by state, anything skipped
 
 Times are seconds since midnight of `date` (as 7.0 / 7.1 write window_start_s), plus clock strings.
@@ -61,7 +63,8 @@ DATES = None  # None = every date with results; or a list like ["2026-12-02"]
 CAMERAS = None  # None = every camera position with results; or a list like ["cam01c"]
 CENSOR_TOL_S = 1.0  # censored_* columns only (a convenience): within this of a coverage edge; the
 #                     distances are kept in edge_before_s / edge_after_s for any other choice
-PATH_STEP_S = 1.0  # paths.csv.gz resampling (1 Hz)
+PATH_STEP_S = 1.0  # paths.csv.gz and movement.csv.gz resampling (1 Hz)
+MOVEMENT_WARN_MB = 50  # say so in build_report.txt when one camera-day of movement.csv.gz is over this (GitHub warns at 50 MB)
 # ===========================================================================
 
 TODAY = datetime.date.today().isoformat()
@@ -72,6 +75,9 @@ NAME_RE = re.compile(r"^(?P<site>[a-z0-9]+)_(?P<date>\d{8})_(?P<camera>[a-z0-9]+
                      r"_v(?P<version>\d+(?:\.\d+)*)_(?P<kind>episodes|windows|routed_tracks|tracks|switches)\.csv$")
 INSTANCE_FILES = {"episodes": "episode", "switches": "stop", "routed_tracks": "person", "tracks": "person"}
 EXPRESSIONS_NOT_RUN = {"too_short"}  # 7.1 runs no flag / confusion expressions for these: state unknown
+MOVEMENT_COLS = ["date", "camera", "person_id", "clip_id", "track_id", "t_s", "clock", "x", "y", "position_source",
+                 "counted", "image_only", "in_study_area"]
+_FRAMES = {}  # features_frames path -> its columns 8.0 reads (read once, for paths and movement)
 INSTANCE_COLS = [
     "instance_id", "site", "date", "camera", "recording_id", "clip_id", "behavior", "rule_version", "instance_type",
     "person_id", "track_id", "counted", "image_only", "start_s", "end_s", "start_clock", "end_clock", "duration_s",
@@ -315,6 +321,7 @@ def main():
                              "position_quality_held": day.position_quality_held,
                              "position_quality_estimated": day.position_quality_estimated})
     paths = build_paths(inst, day, clip_start, log)
+    move, move_stats = build_movement(day, clip_start, log)
 
     inst_out = inst[INSTANCE_COLS]
     inst_out.to_csv(out_dir / "instances.csv", index=False)
@@ -322,9 +329,23 @@ def main():
     pres.to_csv(out_dir / "presence.csv", index=False)
     cov.drop(columns=["clip_start_s"]).to_csv(out_dir / "coverage.csv", index=False)
     paths.to_csv(out_dir / "paths.csv.gz", index=False, compression="gzip")
+    move.to_csv(out_dir / "movement.csv.gz", index=False, compression="gzip")
 
     # report
-    L = [f"8.0 build report tables: {SITE}  ({TODAY})", "",
+    L = [f"8.0 build report tables: {SITE}  ({TODAY})", ""]
+    # a raised rule version leaves the old version's files in rule_results/ (7.1 / 7.3 archive by file
+    # name): both are kept here, and counted twice unless report_utils.select(rule_versions=...) picks one
+    vers = inst.groupby("behavior").rule_version.apply(
+        lambda v: sorted(set(map(str, v.dropna())), key=lambda x: [int(float(p)) for p in x.split(".")]))
+    multi = vers[vers.map(len) > 1]
+    if len(multi):
+        L += ["MORE THAN ONE RULE VERSION (both kept; select(rule_versions=\"latest\") counts only the highest):"]
+        L += [f"  {b}: versions {', '.join(v)}  ("
+              + ", ".join(f"v{x} {int((inst.behavior.eq(b) & inst.rule_version.astype(str).eq(x)).sum())}" for x in v) + " instances)"
+              for b, v in multi.items()]
+    else:
+        L += ["One rule version per behavior."]
+    L += ["",
          f"Dates: {', '.join(sorted(inst.date.unique()))}; cameras: {', '.join(sorted(inst.camera.unique()))}", "",
          "Read (rows):"] + [f"  {n}: {k}" for n, k in n_in]
     if len(day):
@@ -332,7 +353,18 @@ def main():
     L.append(f"  manifest: {len(cov)} clips ({int(cov.processed.sum())} processed)")
     L += ["", "Wrote (rows):", f"  instances.csv: {len(inst_out)}", f"  flags.csv: {len(flags)}",
           f"  presence.csv: {len(pres)}", f"  coverage.csv: {len(cov)}",
-          f"  paths.csv.gz: {len(paths)} ({paths.instance_id.nunique() if len(paths) else 0} instances)", "",
+          f"  paths.csv.gz: {len(paths)} ({paths.instance_id.nunique() if len(paths) else 0} instances)",
+          f"  movement.csv.gz: {len(move)} ({move.person_id.nunique() if len(move) else 0} people; "
+          f"{(out_dir / 'movement.csv.gz').stat().st_size / 1e6:.1f} MB)", "",
+          f"Movement per camera-day (one row per person per {PATH_STEP_S:g} s; people never placed on the ground have no rows):"]
+    for r in move_stats:
+        L.append(f"  {r['date']} {r['camera']}: {r['rows']} rows, {r['people_with_rows']} of {r['people']} people; no rows: "
+                 f"{r['image_only_no_rows']} never placed on the ground (image_only), "
+                 f"{r['counted'] - r['counted_with_rows']} counted but with no 5.0 position (5.0 keeps only frames inside "
+                 f"the study area), {r['other_no_rows']} other; counted people with rows {r['counted_with_rows']} of "
+                 f"{r['counted']}; {r['mb']:.1f} MB compressed"
+                 + (f"  OVER {MOVEMENT_WARN_MB} MB (not shrunk)" if r["mb"] > MOVEMENT_WARN_MB else ""))
+    L += ["",
           "Instances by behavior x status (counted / not counted / unknown):"]
     for (b, st), g in inst.groupby(["behavior", "status"], dropna=False):
         c = g.counted
@@ -370,7 +402,7 @@ def build_paths(inst, day, clip_start, log):
             if not p.exists():
                 log.append(f"paths: no 5.0 features for {clip}")
                 continue
-            f = pd.read_csv(p, usecols=["track_id", "t_s", "position_x", "position_y", "position_source"])
+            f = read_frames(p)[["track_id", "t_s", "position_x", "position_y", "position_source"]].copy()
             f["person_id"] = [pid.get((clip, int(t))) for t in f.track_id]
             f = f[f.person_id.notna()]
             f["t_s"] = clip_start[clip] + f.t_s
@@ -389,6 +421,77 @@ def build_paths(inst, day, clip_start, log):
                 out.append(a.assign(instance_id=r.instance_id))
     p = pd.concat(out, ignore_index=True) if out else pd.DataFrame()
     return p[["instance_id", "person_id", "t_s", "x", "y", "position_source"]] if len(p) else p
+
+
+def read_frames(p):
+    """The columns of a 5.0 frames file that paths and movement use (read once per run)."""
+    if p not in _FRAMES:
+        cols = ["track_id", "t_s", "position_x", "position_y", "position_source", "in_study_area"]
+        _FRAMES[p] = pd.read_csv(p, usecols=lambda c: c in cols)
+    return _FRAMES[p]
+
+
+def build_movement(day, clip_start, log):
+    """Every person's 5.0 ground positions per PATH_STEP_S (median x, y per step; the most common
+    position_source, clip_id / track_id and in_study_area of the step), mapped to person_id through 7.0's
+    day table, with counted / image_only. Steps with no ground position are dropped, so people never placed
+    on the ground have no rows. Returns (table, per camera-day stats)."""
+    import io
+    if not len(day):
+        return pd.DataFrame(columns=MOVEMENT_COLS), []
+    out, stats = [], []
+    for (d, c), dd in day.groupby(["date", "camera"]):
+        cfg = load_config(SITE, c)
+        pid = {(cl, int(t)): p for cl, t, p in zip(dd.clip_id, dd.track_id, dd.person_id)}
+        frames = []
+        for clip in sorted(dd.clip_id.unique()):
+            p = cfg["features_dir"] / f"{clip}_features_frames.csv"
+            if not p.exists():
+                log.append(f"movement: no 5.0 features for {clip}")
+                continue
+            f = read_frames(p).copy()
+            f["person_id"] = [pid.get((clip, int(t))) for t in f.track_id]
+            f = f[f.person_id.notna() & f.position_x.notna() & f.position_y.notna()]
+            f["clip_id"] = clip
+            f["t_s"] = clip_start[clip] + f.t_s
+            frames.append(f)
+        people = dd.drop_duplicates("person_id")
+        if frames:
+            fr = pd.concat(frames, ignore_index=True)
+            fr["sec"] = (fr.t_s // PATH_STEP_S) * PATH_STEP_S
+            keys = ["person_id", "sec"]
+            g = fr.groupby(keys)
+            m = g.agg(x=("position_x", "median"), y=("position_y", "median")).reset_index()
+
+            def mode(col):  # the most common value per step (ties: the first in sort order)
+                n = fr.groupby(keys + [col], dropna=False).size().rename("_n").reset_index()
+                n = n.sort_values(keys + ["_n"], ascending=[True, True, False], kind="stable").drop_duplicates(keys)
+                return n.set_index(keys)[col]
+            for col in ("position_source", "clip_id", "track_id"):
+                m[col] = mode(col).reindex(pd.MultiIndex.from_frame(m[keys])).to_numpy()
+            if "in_study_area" in fr:
+                share = fr.assign(_in=fr.in_study_area.astype(float)).groupby(keys)._in.mean()
+                m["in_study_area"] = (share.reindex(pd.MultiIndex.from_frame(m[keys])) >= 0.5).to_numpy()
+            else:
+                m["in_study_area"] = np.nan
+            pp = people.set_index("person_id")
+            m["counted"], m["image_only"] = m.person_id.map(pp.counted), m.person_id.map(pp.image_only)
+            m = m.rename(columns={"sec": "t_s"}).assign(date=d, camera=c)
+            m["clock"] = m.t_s.map(clock)
+            m = m[MOVEMENT_COLS].sort_values(["person_id", "t_s"], kind="stable")
+        else:
+            m = pd.DataFrame(columns=MOVEMENT_COLS)
+        buf = io.BytesIO()
+        m.to_csv(buf, index=False, compression={"method": "gzip"})
+        with_rows = set(m.person_id)
+        cnt = set(people.person_id[people.counted == True])  # noqa: E712
+        img = set(people.person_id[people.image_only == True])  # noqa: E712
+        none = set(people.person_id) - with_rows
+        stats.append({"date": d, "camera": c, "rows": len(m), "people": len(people), "people_with_rows": len(with_rows),
+                      "counted": len(cnt), "counted_with_rows": len(cnt & with_rows), "image_only_no_rows": len(img & none),
+                      "other_no_rows": len(none - img - cnt), "mb": buf.tell() / 1e6})
+        out.append(m)
+    return pd.concat(out, ignore_index=True), stats
 
 
 if __name__ == "__main__":

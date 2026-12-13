@@ -1030,6 +1030,29 @@ def study_area_ground(calib, study_area, step_px=10):
     return _Poly(g).buffer(0)
 
 
+def shape_ground(calib, pixels, frame_size, closed, step_px=10):
+    """A traced shape (raw pixels) in site meters, as study_area_ground does: edges densified every
+    step_px pixels (undistortion bends straight pixel edges), projected with apply_homography.
+    closed: a polygon (shapely Polygon) or a line (shapely LineString). Points behind the horizon
+    are dropped; None if too few are left."""
+    from shapely.geometry import LineString as _Line, Polygon as _Poly
+
+    pts = np.asarray(pixels, dtype=np.float64)
+    n_edges = len(pts) if closed else len(pts) - 1
+    dense = []
+    for k in range(n_edges):
+        a, b = pts[k], pts[(k + 1) % len(pts)]
+        n = max(2, int(np.ceil(np.linalg.norm(b - a) / step_px)))
+        dense.append(np.linspace(a, b, n, endpoint=False))
+    if not closed:
+        dense.append(pts[-1:])
+    g = apply_homography(np.vstack(dense), calib, tuple(frame_size))
+    g = g[np.isfinite(g).all(axis=1)]
+    if closed:
+        return _Poly(g).buffer(0) if len(g) >= 3 else None
+    return _Line(g) if len(g) >= 2 else None
+
+
 def write_study_area_ground(site, camera):
     """Write <camera>/study_area_ground.geojson from study_area_px.json and the current
     calibration bundle. Returns the path, or None if either input is missing."""

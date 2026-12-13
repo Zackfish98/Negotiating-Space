@@ -39,6 +39,7 @@ import math
 import shutil
 import sys
 import time
+import traceback
 from pathlib import Path
 
 import numpy as np
@@ -69,6 +70,71 @@ TODAY = datetime.date.today().isoformat()
 BEHAVIORS_DIR = ROOT / "Behaviors"
 TRACK_META = {"track_id", "n_frames", "duration_s", "too_short"}
 SKIPPED = []  # (folder, why) of behaviors with a rules.json that 7.1 leaves to 7.3 / 7.4
+NOT_SCORABLE = []  # (folder, why) of rules written in formats rule_engine can't score yet (also in SKIPPED)
+FAILED = []  # (camera, date, folder, error) of behaviors that raised while being scored
+ATTEMPTS = []  # one entry per behavior per day tried
+
+
+def unsupported_formats(rule):
+    """What in a rule 7.1 / rule_engine.py can't score yet; empty = fine.
+
+    The engine reads a condition (and a fallback) as one feature {feature, op, value}, or an any_of /
+    all_of group of them (groups can nest); an exclusion as one feature, or a `when` expression read
+    against the feature registry. Listed here, and the rule skipped (never guessed at): an empty group,
+    a member with no feature / op / value, a condition with no role, a `when` that doesn't parse, and a
+    windowed rule with no posture condition (posture_condition: episode features test it frame by frame)."""
+    why = []
+
+    def check(c, where):
+        kind = next((k for k in ("any_of", "all_of") if k in c), None)
+        if kind:
+            ms = c[kind]
+            if not isinstance(ms, list) or not ms:
+                why.append(f"{where} is an empty {kind} group")
+                return
+            for j, m in enumerate(ms, 1):
+                check(m, f"{where} ({kind} member {j})")
+        else:
+            lack = [k for k in ("feature", "op", "value") if k not in c]
+            if lack:
+                why.append(f"{where} has no {'/'.join(lack)}")
+
+    for i, c in enumerate(rule.get("conditions", []), 1):
+        check(c, f"condition {i}")
+        if "role" not in c:
+            why.append(f"condition {i} has no role")
+        if c.get("fallback"):
+            check(c["fallback"], f"condition {i}'s fallback")
+    for i, e in enumerate(rule.get("exclusions", []), 1):
+        if "when" in e:
+            try:
+                re_.when_expr(e["when"], fr.REGISTRY, rule.get("behavior"))
+            except re_.Unparsed as err:
+                why.append(f"exclusion {i}'s `when` doesn't parse ({err})")
+        else:
+            lack = [k for k in ("feature", "op", "value") if k not in e]
+            if lack:
+                why.append(f"exclusion {i} has no {'/'.join(lack)}")
+    try:
+        no_posture = posture_condition(rule) is None
+    except KeyError:  # a malformed member, listed above
+        no_posture = False
+    if rule.get("window_s") and no_posture:
+        why.append("windowed, with no posture condition (a hip_angle_window condition, or a required condition whose "
+                   f"features all have per-frame columns: {', '.join(fr.FRAME_COLUMN)})")
+    return why
+
+
+def posture_condition(rule):
+    """The condition episode features test frame by frame (posture_hold_ratio, episode_displacement):
+    the hip_angle_window condition if there is one, else the first required condition whose own
+    features (not its fallback's) all have a per-frame column (fr.FRAME_COLUMN). None if neither."""
+    conds = rule.get("conditions", [])
+    hip = next((c for c in conds if c.get("feature") == "hip_angle_window"), None)
+    if hip is not None:
+        return hip
+    return next((c for c in conds if c.get("role") == "required"
+                 and all(f in fr.FRAME_COLUMN for f in re_.condition_features(c, fallback=False))), None)
 
 
 def load_rules():
@@ -85,14 +151,44 @@ def load_rules():
         if cfg.get("type") == "multi_person_rule":
             SKIPPED.append((d.name, "multi_person_rule: 7.4"))  # groups of people, not one person
             continue
-        out.append((d.name, json.load(open(p))))
+        try:
+            rule = json.load(open(p))
+        except ValueError as e:
+            NOT_SCORABLE.append((d.name, f"rules.json doesn't parse: {e}"))
+            SKIPPED.append(NOT_SCORABLE[-1])
+            continue
+        why = unsupported_formats(rule)
+        if why:
+            NOT_SCORABLE.append((d.name, "; ".join(why)))
+            SKIPPED.append((d.name, "not scorable yet: " + "; ".join(why)))
+            continue
+        out.append((d.name, rule))
     return out
 
 
 def rule_features(rule):
-    names = [c["feature"] for c in rule.get("conditions", [])] + [e["feature"] for e in rule.get("exclusions", [])]
-    names += [c["fallback"]["feature"] for c in rule.get("conditions", []) if c.get("fallback")]
+    """Every feature a rule reads: conditions' own, exclusions', then fallbacks'."""
+    names = [f for c in rule.get("conditions", []) for f in re_.condition_features(c, fallback=False)]
+    for e in rule.get("exclusions", []):
+        if "when" in e:
+            try:
+                names += sorted(re_.expression_features(re_.when_expr(e["when"], fr.REGISTRY, rule["behavior"])))
+            except re_.Unparsed:
+                pass  # listed by unsupported_formats
+        else:
+            names.append(e["feature"])
+    names += [f for c in rule.get("conditions", []) if c.get("fallback") for f in re_.condition_features(c["fallback"])]
     return list(dict.fromkeys(names))
+
+
+def score_columns(c, score, member_score):
+    """score__ columns of one condition: its key, then (a group) each member's."""
+    k = re_.condition_key(c)
+    out = {f"score__{k}": score(k)}
+    if "feature" not in c:
+        for m in re_.members(c):
+            out[f"score__{m['feature']}"] = member_score(m)
+    return out
 
 
 def parse_expressions(rule):
@@ -142,11 +238,10 @@ def result_row(rule, behavior_name, track_id, t0, t1, episode_id, res, exprs, en
         "unparsed": ";".join(n for _, n, _, ex, _ in exprs if ex is None),
     }
     for c in rule["conditions"]:
-        row[f"score__{c['feature']}"] = res["scores"].get(c["feature"])
+        row.update(score_columns(c, res["scores"].get, lambda m: res.get("member_scores", {}).get(m["feature"])))
     for c in rule["conditions"]:
-        row[f"value__{c['feature']}"] = env["values"].get(c["feature"])
-        if c.get("fallback"):
-            row[f"value__{c['fallback']['feature']}"] = env["values"].get(c["fallback"]["feature"])
+        for f in re_.condition_features(c):
+            row[f"value__{f}"] = env["values"].get(f)
     for k in ("visible_leg_count", "displacement_source"):
         if k in env["values"]:
             row[k] = env["values"][k]
@@ -184,18 +279,23 @@ def windowed_rule(rule, frames, tracks, exprs, fps, height_map=None):
     W = float(rule["window_s"])
     step = W / 2
     conds = rule["conditions"]
-    hip = next((c for c in conds if c["feature"] == "hip_angle_window"), None)
-    if hip is None:
-        raise SystemExit(f"{rule['behavior']}: windowed rules need a hip_angle_window condition "
-                         "(episode features read it). Add one through the skill (6.0).")
+    posture = posture_condition(rule)
+    if posture is None:
+        raise SystemExit(f"{rule['behavior']}: windowed rules need a posture condition (a hip_angle_window condition, "
+                         f"or a required condition on {', '.join(fr.FRAME_COLUMN)}; episode features test it frame by "
+                         "frame). Add one through the skill (6.0).")
+    hip = posture if posture.get("feature") == "hip_angle_window" else None
     needed = set(rule_features(rule)) | needed_by_expressions(exprs)
     win_feats = [n for n in needed if fr.REGISTRY.get(n, {}).get("scale") == "window"]
     ep_feats = [n for n in needed if fr.REGISTRY.get(n, {}).get("scale") == "episode"]
-    win_required = [c for c in conds if c["role"] == "required" and fr.REGISTRY.get(c["feature"], {}).get("scale") == "window"]
+    win_required = [c for c in conds if c["role"] == "required"
+                    and all(fr.REGISTRY.get(f, {}).get("scale") == "window" for f in re_.condition_features(c, fallback=False))]
     min_dur = (rule.get("episodes") or {}).get("min_duration_s")
-    fb = hip.get("fallback")
-    ctx = {"fps": fps, "hip_condition": {"op": hip["op"], "value": hip["value"]}, "height_map": height_map,
-           "fallback_condition": {"op": fb["op"], "value": fb["value"]} if fb else None}
+    ctx = {"fps": fps, "posture_condition": posture, "height_map": height_map}
+    if hip is not None:  # the hip case: its {op, value} and the shoulder-ratio fallback, as before
+        fb = hip.get("fallback")
+        ctx.update({"hip_condition": {"op": hip["op"], "value": hip["value"]},
+                    "fallback_condition": {"op": fb["op"], "value": fb["value"]} if fb else None})
     track_vals = {r["track_id"]: {k: v for k, v in r.items() if k not in TRACK_META} for _, r in tracks.iterrows()}
     expected = W * fps
     win_rows, ep_rows = [], []
@@ -248,11 +348,14 @@ def windowed_rule(rule, frames, tracks, exprs, fps, height_map=None):
                    "episode_id": ep[0] if ep else None, "status": status, "route": route,
                    "confidence": ep[1] if ep else (0.0 if status == "not_met" else math.nan), "n_frames": len(w)}
             for c in conds:
-                if c["feature"] in vals:
-                    row[f"score__{c['feature']}"] = re_.cond_score(c, vals)[0]
-                    row[f"value__{c['feature']}"] = vals[c["feature"]]
-                if c.get("fallback") and c["fallback"]["feature"] in vals:
-                    row[f"value__{c['fallback']['feature']}"] = vals[c["fallback"]["feature"]]
+                own = re_.condition_features(c, fallback=False)
+                if all(f in vals for f in own):
+                    row.update(score_columns(c, lambda k: re_.cond_score(c, vals)[0], lambda m: re_.group_score(m, vals)[0]))
+                    for f in own:
+                        row[f"value__{f}"] = vals[f]
+                for f in re_.condition_features(c):
+                    if f not in own and f in vals:
+                        row[f"value__{f}"] = vals[f]
             if "visible_leg_count" in vals:
                 row["visible_leg_count"] = vals["visible_leg_count"]
             if height_map is not None and "body_scale_shoulder_h" in w and len(w):
@@ -288,6 +391,90 @@ def conf_hist(c):
     return "  confidence: " + "   ".join(f"{k} {v}" for k, v in counts.items())
 
 
+def score_behavior(L, name, rule, frames, tracks, fps, height_map, clip_id, out_dir):
+    """One behavior's results for the day: writes its rule_results files, appends its report lines to L."""
+    if height_map is None and "shoulder_height_ratio_local" in rule_features(rule):
+        raise RuntimeError(f"{rule['behavior']} uses shoulder_height_ratio_local, but there is no height map "
+                           "for this camera: run 7.0 first (Naming_Behaviors/7.0_assemble_day_and_references.py)")
+    exprs = parse_expressions(rule)
+    missing = [n for n in (rule.get("needs_features") or rule_features(rule)) if n not in fr.REGISTRY]
+    tag = f"{clip_id}_{rule['behavior']}_v{rule.get('version')}"
+    L.append("")
+    L.append(f"== {rule['behavior']} v{rule.get('version')} ({rule.get('status')}), "
+             + (f"window {rule['window_s']:g} s" if rule.get("window_s") else "one result per track"))
+    if missing:
+        L.append(f"  [warning] features not in the registry: {', '.join(missing)}")
+    if not rule.get("window_s"):
+        res = track_rule(rule, frames, tracks, exprs)
+        save(da.annotate(res, frames), out_dir / f"{tag}_tracks.csv")
+        L.append(f"  tracks: " + ", ".join(f"{k} {v}" for k, v in res["status"].value_counts().items()))
+        ev = res[res.status.isin(["evaluated", "excluded"])]
+        L.append(conf_hist(ev["confidence"]))
+        L.append(f"  pass (confidence >= {re_.PASS_CONFIDENCE}): {int((ev.confidence >= re_.PASS_CONFIDENCE).sum())} of {len(ev)}")
+        focus = ev
+    else:
+        wins, eps = windowed_rule(rule, frames, tracks, exprs, fps, height_map)
+        save(da.annotate(wins, frames), out_dir / f"{tag}_windows.csv")
+        save(da.annotate(eps, frames), out_dir / f"{tag}_episodes.csv")
+        L.append(f"  windows: {len(wins)}  (" + ", ".join(f"{k} {v}" for k, v in wins["status"].value_counts().items()) + ")")
+        met = wins[wins.status == "met"]
+        if len(met):
+            L.append("  met windows by route: " + ", ".join(f"{k} {v}" for k, v in met["route"].value_counts().items()))
+        if not len(eps):
+            L.append("  episodes: 0")
+            focus = eps
+        else:
+            L.append(f"  episodes: {len(eps)} in {eps.track_id.nunique()} tracks  ("
+                     + ", ".join(f"{k} {v}" for k, v in eps["status"].value_counts().items()) + ")")
+            L.append("  episodes by route: " + ", ".join(f"{k} {v}" for k, v in eps["route"].value_counts().items()))
+            if "displacement_source" in eps:
+                L.append("  displacement measured from: " + ", ".join(f"{k} {v}" for k, v in eps["displacement_source"].value_counts().items()))
+            ok = eps[eps.status == "evaluated"]
+            L.append(f"  counted (status evaluated, at least {rule['episodes'].get('min_duration_s')} s): {len(ok)}; "
+                     f"pass (confidence >= {re_.PASS_CONFIDENCE}): {int((ok.confidence >= re_.PASS_CONFIDENCE).sum())}; "
+                     f"total time passing {ok.loc[ok.confidence >= re_.PASS_CONFIDENCE, 'value__posture_duration'].sum():.0f} s")
+            L.append(conf_hist(ok["confidence"]))
+            if len(ok):
+                L.append(f"  duration of counted episodes (s): median {ok['value__posture_duration'].median():.1f}, "
+                         f"max {ok['value__posture_duration'].max():.1f}")
+            focus = eps
+    # expressions
+    for kind, nm, text, ex, why in exprs:
+        if ex is None:
+            L.append(f"  UNPARSED {kind} {nm}: \"{text}\"  ({why})")
+    if len(focus):
+        for col, label in (("confusions_fired", "confusions"), ("flags_fired", "flags"), ("unknown_expressions", "unknown (touch unavailable features)")):
+            cnt = focus[col].fillna("").str.split(";").explode()
+            cnt = cnt[cnt != ""].value_counts()
+            L.append(f"  {label}: " + (", ".join(f"{k} {v}" for k, v in cnt.items()) if len(cnt) else "none"))
+    if rule.get("window_s") and len(focus):
+        ex = focus[focus.status == "evaluated"].sort_values("confidence", ascending=False)
+        if len(ex):
+            pick = pd.concat([ex.head(2), ex.iloc[[len(ex) // 2]], ex.tail(2)]).drop_duplicates(["track_id", "episode_id"]).head(N_EXAMPLES)
+            cols = [c for c in pick.columns if c.startswith("value__") or c.startswith("score__")]
+            L.append(f"  examples (highest, middle, lowest confidence):")
+            for _, r in pick.iterrows():
+                L.append(f"    track {r.track_id} ep {r.episode_id}: {r.window_start_s:.1f}-{r.window_end_s:.1f} s "
+                         f"conf {r.confidence:.2f} (req {r.req_score:.2f}, sup {r.sup_score:.2f})"
+                         + (f"  flags {r.flags_fired}" if r.flags_fired else "")
+                         + (f"  confusions {r.confusions_fired}" if r.confusions_fired else ""))
+                parts = []
+                for c in rule["conditions"]:
+                    for m in re_.members(c):
+                        f = m["feature"]
+                        v, s = r.get(f"value__{f}"), r.get(f"score__{f}")
+                        if re_.is_unknown(v):
+                            parts.append(f"{f} ?")
+                        else:
+                            vv = f"{v:.2f}" if isinstance(v, (float, np.floating)) else str(v)
+                            parts.append(f"{f} {vv} ({s:.2f})")
+                    if "feature" not in c:
+                        k = re_.condition_key(c)
+                        s = r.get(f"score__{k}")
+                        parts[-1] += f" -> {k} ({'?' if re_.is_unknown(s) else f'{s:.2f}'})"
+                L.append("      " + ";  ".join(parts))
+
+
 def run_day(cfg, date, rules):
     """Score every rule per person across the day: 5.0's frames of all the date's clips, joined into
     people by 7.0's day table; track-scale features recomputed on each person (day_assembly)."""
@@ -299,10 +486,6 @@ def run_day(cfg, date, rules):
     out_dir = cfg["site_dir"] / "rule_results"
     out_dir.mkdir(exist_ok=True)
     height_map = hmap.HeightMap.load(cfg)
-    needs_map = [r["behavior"] for _, r in rules if "shoulder_height_ratio_local" in rule_features(r)]
-    if needs_map and height_map is None:
-        raise SystemExit(f"{', '.join(needs_map)} use shoulder_height_ratio_local, but {cfg['camera']} has no height map "
-                         f"({hmap.map_path(cfg)}): run 7.0 first (Naming_Behaviors/7.0_assemble_day_and_references.py)")
     L = [f"7.1 apply rules: {clip_id}  ({TODAY})",
          f"{day['clip_id'].nunique()} clips, {len(day)} tracks -> {tracks.shape[0]} people (7.0's day table); "
          f"{len(frames)} frames inside the study area, processed at {fps:g} fps",
@@ -310,77 +493,20 @@ def run_day(cfg, date, rules):
                             if height_map else "none (run 7.0)")),
          "skipped: " + (", ".join(f"{n} ({why})" for n, why in SKIPPED) or "none")]
     for name, rule in rules:
-        exprs = parse_expressions(rule)
-        missing = [n for n in rule.get("needs_features", rule_features(rule)) if n not in fr.REGISTRY]
-        tag = f"{clip_id}_{rule['behavior']}_v{rule.get('version')}"
-        L.append("")
-        L.append(f"== {rule['behavior']} v{rule.get('version')} ({rule.get('status')}), "
-                 + (f"window {rule['window_s']:g} s" if rule.get("window_s") else "one result per track"))
-        if missing:
-            L.append(f"  [warning] features not in the registry: {', '.join(missing)}")
-        if not rule.get("window_s"):
-            res = track_rule(rule, frames, tracks, exprs)
-            save(da.annotate(res, frames), out_dir / f"{tag}_tracks.csv")
-            L.append(f"  tracks: " + ", ".join(f"{k} {v}" for k, v in res["status"].value_counts().items()))
-            ev = res[res.status.isin(["evaluated", "excluded"])]
-            L.append(conf_hist(ev["confidence"]))
-            L.append(f"  pass (confidence >= {re_.PASS_CONFIDENCE}): {int((ev.confidence >= re_.PASS_CONFIDENCE).sum())} of {len(ev)}")
-            focus = ev
-        else:
-            wins, eps = windowed_rule(rule, frames, tracks, exprs, fps, height_map)
-            save(da.annotate(wins, frames), out_dir / f"{tag}_windows.csv")
-            save(da.annotate(eps, frames), out_dir / f"{tag}_episodes.csv")
-            L.append(f"  windows: {len(wins)}  (" + ", ".join(f"{k} {v}" for k, v in wins["status"].value_counts().items()) + ")")
-            met = wins[wins.status == "met"]
-            if len(met):
-                L.append("  met windows by route: " + ", ".join(f"{k} {v}" for k, v in met["route"].value_counts().items()))
-            if not len(eps):
-                L.append("  episodes: 0")
-                focus = eps
-            else:
-                L.append(f"  episodes: {len(eps)} in {eps.track_id.nunique()} tracks  ("
-                         + ", ".join(f"{k} {v}" for k, v in eps["status"].value_counts().items()) + ")")
-                L.append("  episodes by route: " + ", ".join(f"{k} {v}" for k, v in eps["route"].value_counts().items()))
-                if "displacement_source" in eps:
-                    L.append("  displacement measured from: " + ", ".join(f"{k} {v}" for k, v in eps["displacement_source"].value_counts().items()))
-                ok = eps[eps.status == "evaluated"]
-                L.append(f"  counted (status evaluated, at least {rule['episodes'].get('min_duration_s')} s): {len(ok)}; "
-                         f"pass (confidence >= {re_.PASS_CONFIDENCE}): {int((ok.confidence >= re_.PASS_CONFIDENCE).sum())}; "
-                         f"total time passing {ok.loc[ok.confidence >= re_.PASS_CONFIDENCE, 'value__posture_duration'].sum():.0f} s")
-                L.append(conf_hist(ok["confidence"]))
-                if len(ok):
-                    L.append(f"  duration of counted episodes (s): median {ok['value__posture_duration'].median():.1f}, "
-                             f"max {ok['value__posture_duration'].max():.1f}")
-                focus = eps
-        # expressions
-        for kind, nm, text, ex, why in exprs:
-            if ex is None:
-                L.append(f"  UNPARSED {kind} {nm}: \"{text}\"  ({why})")
-        if len(focus):
-            for col, label in (("confusions_fired", "confusions"), ("flags_fired", "flags"), ("unknown_expressions", "unknown (touch unavailable features)")):
-                cnt = focus[col].fillna("").str.split(";").explode()
-                cnt = cnt[cnt != ""].value_counts()
-                L.append(f"  {label}: " + (", ".join(f"{k} {v}" for k, v in cnt.items()) if len(cnt) else "none"))
-        if rule.get("window_s") and len(focus):
-            ex = focus[focus.status == "evaluated"].sort_values("confidence", ascending=False)
-            if len(ex):
-                pick = pd.concat([ex.head(2), ex.iloc[[len(ex) // 2]], ex.tail(2)]).drop_duplicates(["track_id", "episode_id"]).head(N_EXAMPLES)
-                cols = [c for c in pick.columns if c.startswith("value__") or c.startswith("score__")]
-                L.append(f"  examples (highest, middle, lowest confidence):")
-                for _, r in pick.iterrows():
-                    L.append(f"    track {r.track_id} ep {r.episode_id}: {r.window_start_s:.1f}-{r.window_end_s:.1f} s "
-                             f"conf {r.confidence:.2f} (req {r.req_score:.2f}, sup {r.sup_score:.2f})"
-                             + (f"  flags {r.flags_fired}" if r.flags_fired else "")
-                             + (f"  confusions {r.confusions_fired}" if r.confusions_fired else ""))
-                    parts = []
-                    for c in rule["conditions"]:
-                        v, s = r.get(f"value__{c['feature']}"), r.get(f"score__{c['feature']}")
-                        if re_.is_unknown(v):
-                            parts.append(f"{c['feature']} ?")
-                        else:
-                            vv = f"{v:.2f}" if isinstance(v, (float, np.floating)) else str(v)
-                            parts.append(f"{c['feature']} {vv} ({s:.2f})")
-                    L.append("      " + ";  ".join(parts))
+        # each behavior on its own: one that raises is reported and skipped, the others are still scored
+        ATTEMPTS.append(name)
+        try:
+            score_behavior(L, name, rule, frames, tracks, fps, height_map, clip_id, out_dir)
+        except (Exception, SystemExit) as e:  # SystemExit too: some checks above stop with it
+            err = f"{type(e).__name__}: {e}".replace("\n", " ")
+            traceback.print_exc()
+            # earlier results of this behavior for the day would otherwise be read by 7.2, 7.3 and 8.0
+            # as tonight's: move them (and anything half-written now) to rule_results/archive/
+            for kind in ("tracks", "windows", "episodes"):
+                archive(out_dir / f"{clip_id}_{rule.get('behavior')}_v{rule.get('version')}_{kind}.csv")
+            L += ["", f"== {rule.get('behavior', name)} v{rule.get('version')}: FAILED: {err}",
+                  "  (traceback in the console; its earlier results for this day moved to rule_results/archive/)"]
+            FAILED.append((cfg["camera"], date, name, err))
     rep = out_dir / f"{clip_id}_rules_report.txt"
     archive(rep)
     rep.write_text("\n".join(L) + "\n")
@@ -389,13 +515,28 @@ def run_day(cfg, date, rules):
 
 
 def main():
+    for lst in (SKIPPED, NOT_SCORABLE, FAILED, ATTEMPTS):
+        lst.clear()
     rules = load_rules()
     if not rules:
-        raise SystemExit("No Behaviors/<Name>/rules.json found")
+        raise SystemExit("No scorable Behaviors/<Name>/rules.json"
+                         + (": not scorable yet: " + "; ".join(f"{n} ({w})" for n, w in NOT_SCORABLE) if NOT_SCORABLE else ""))
     for cam in [CAMERA] if isinstance(CAMERA, str) else CAMERA:
         cfg = load_config(SITE, cam)
         for date in (da.dates(cfg) if DATES == "all" else list(DATES)):
             run_day(cfg, date, rules)
+    parts = []
+    if FAILED:
+        parts.append("behaviors FAILED, left out of tonight's tables: "
+                     + "; ".join(f"{b} {d} ({e[:160]})" for _, d, b, e in FAILED))
+    if NOT_SCORABLE:
+        parts.append("not scorable yet, skipped: " + "; ".join(f"{n} ({w})" for n, w in NOT_SCORABLE))
+    summary = " | ".join(parts) or None
+    if summary:
+        print("\n7.1: " + summary)
+    if ATTEMPTS and len(FAILED) == len(ATTEMPTS):
+        raise SystemExit(f"7.1: every behavior failed ({len(FAILED)}): " + "; ".join(f"{b} {d}: {e[:120]}" for _, d, b, e in FAILED))
+    return summary
 
 
 if __name__ == "__main__":

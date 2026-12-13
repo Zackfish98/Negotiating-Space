@@ -42,6 +42,8 @@ SWAP_OVERLAP = 0.3  #     (IoU >= this: image-only neighbours, who have no groun
 STILL_MS = 0.3  # held, or slower than this (m/s): also prefer continuity of the head in the image:
 HEAD_SLACK = 0.3  # refuse only when the detection's head is over this x box width from the track's last head ...
 HEAD_NEARER = 0.6  # ... and an established neighbour's last head is nearer than this x that distance
+GATE_WAIT_MAX = 300  # gate waits: frames a waiting track may go without aging (its person was refused, not lost);
+#                      after this it ages normally, so a track that keeps being refused can still end
 HELD_IOU_MARGIN = 0.15  # held tracks: own overlap must beat the best other live track's by this much
 SPAWN_IOU_MAX = 0.3  # an untrusted detection overlapping an existing track's box this much starts no new track
 #                      (most likely that track's person seen twice; 0.6 let 44% more duplicate fragments through on 01aa)
@@ -75,6 +77,7 @@ class _Track:
         if y is not None:
             self.init_ground(y, R)
         self.box, self.sig, self.held = None, {}, False
+        self.waited, self.wait_run, self.last_wait = False, 0, -10 ** 9  # swap-gate waiting (GroundBasedTracker)
 
     def init_ground(self, y, R):
         self.x = np.array([y[0], 0.0, y[1], 0.0])  # px, vx, py, vy
@@ -121,7 +124,7 @@ class _Track:
 class GroundBasedTracker:
     def __init__(self, fps, a1=30.0, a2=30.0, wx=2.0, wy=2.0, vmax=3.0, max_age=10, high_score=0.5,
                  held_iou=0.5, held_hue=0.2, held_iou_no_hue=0.7, start_untrusted=True,
-                 held_iou_margin=HELD_IOU_MARGIN, swap_hue_max=None):
+                 held_iou_margin=HELD_IOU_MARGIN, swap_hue_max=None, gate_wait_holds=True, no_rival_wait=False):
         """a1 / a2: max cost for high- / low-confidence matches; wx, wy: process noise
         (acceleration variance, m²/s⁴); vmax: m/s, sets a new track's velocity spread;
         max_age: frames a lost track is kept; high_score: confidence splitting the two stages.
@@ -134,6 +137,9 @@ class GroundBasedTracker:
         self.start_untrusted = start_untrusted
         self.held_iou_margin = held_iou_margin
         self.swap_hue_max = swap_hue_max  # None = no swap gating (the WILDTRACK scripts)
+        self.gate_wait_holds = gate_wait_holds  # frames waited because of the gate don't count toward max_age
+        self.no_rival_wait = no_rival_wait  # held / still tracks also wait with no rival when their own person is there
+        self.n_gate_ended = 0  # tracks removed within max_age of a gate wait
         self.gate_events, self.n_updates = [], 0  # (update number, track id, detection index in that frame, why)
         self.n_refused = 0  # held continuations refused because a neighbour's box claimed the detection as much
         self.n_refused_why = {"margin": 0, "hue": 0}
@@ -160,9 +166,16 @@ class GroundBasedTracker:
             near = (o.x is not None and np.isfinite(xy[j]).all() and np.hypot(o.x[0] - xy[j][0], o.x[2] - xy[j][1]) <= SWAP_NEIGHBOUR_M)
             if near or _iou(o.box, box) >= SWAP_OVERLAP:
                 rivals.append(o)
+        h_t = _hue_dist(t.sig, sigs[j])
+        # a held / still track whose own person is still detected on its last box this frame, offered a detection whose
+        # colour is far off, waits, whether or not another track wants that detection (01aa 1047 / 1074: hue 0.80, the
+        # person beside them not tracked yet)
+        if (self.no_rival_wait and h_t is not None and h_t > self.swap_hue_max and t.box is not None
+                and (t.held or (t.x is not None and np.hypot(t.x[1], t.x[3]) < STILL_MS))
+                and any(k != j and b_ is not None and _iou(t.box, b_) >= SWAP_OVERLAP for k, b_ in enumerate(boxes))):
+            return "own"
         if not rivals:
             return None
-        h_t = _hue_dist(t.sig, sigs[j])
         if h_t is not None and h_t > self.swap_hue_max:
             if any((h := _hue_dist(o.sig, sigs[j])) is not None and h < h_t for o in rivals):
                 return "hue"
@@ -175,7 +188,7 @@ class GroundBasedTracker:
                     return "head"  # ... and clearly is where an established neighbour's was
         return None
 
-    def _match(self, tracks, dets, xy, R, thresh, boxes=None, sigs=None):
+    def _match(self, tracks, dets, xy, R, thresh, boxes=None, sigs=None, gated=None):
         if not tracks or not len(dets):
             return [], list(tracks), list(dets)
         C = np.array([[tracks[i].distance(xy[j], R[j]) for j in dets] for i in range(len(tracks))])
@@ -183,12 +196,13 @@ class GroundBasedTracker:
             C0 = C.copy()
             for a, t in enumerate(tracks):
                 for b, j in enumerate(dets):
-                    if C0[a, b] <= thresh:
+                    if C0[a, b] <= thresh and (gated is None or gated[j]):
                         why = self._swap_gate(t, j, xy, boxes, sigs)
                         if why:
                             C[a, b] = 1e9
                             if C0[a, b] == C0[a].min():  # it was this track's best detection: the track waits
                                 self.gate_events.append((self.n_updates, t.id, j, why))
+                                t.waited, t.last_wait = True, self.n_updates
         rows, cols = linear_sum_assignment(np.where(C > thresh, 1e6, C))
         pairs = [(tracks[r], dets[c]) for r, c in zip(rows, cols) if C[r, c] <= thresh]
         used_t, used_d = {id(t) for t, _ in pairs}, {d for _, d in pairs}
@@ -242,7 +256,8 @@ class GroundBasedTracker:
         used_t, used_d = {id(t) for t, _ in pairs}, {d for _, d in pairs}
         return pairs, [t for t in tracks if id(t) not in used_t], [d for d in dets if d not in used_d]
 
-    def update(self, xy, R, conf, boxes=None, sigs=None, return_held=False):
+    def update(self, xy, R, conf, boxes=None, sigs=None, return_held=False, gated=None):
+        """gated: per detection, whether the swap gate applies to it (None = all); e.g. only box-bottom ground points."""
         xy, R, conf = np.asarray(xy, float).reshape(-1, 2), np.asarray(R, float).reshape(-1, 2, 2), np.asarray(conf, float)
         n = len(xy)
         boxes = [None] * n if boxes is None else [np.asarray(b, float) for b in boxes]
@@ -252,6 +267,7 @@ class GroundBasedTracker:
         ids, held = np.full(n, -1), np.zeros(n, bool)
         for t in self.tracks:
             t.predict()
+            t.waited = False
         high = [j for j in range(n) if ok[j] and conf[j] >= self.high]
         low = [j for j in range(n) if ok[j] and conf[j] < self.high]
         untrusted = [j for j in range(n) if not ok[j]] if multi else []
@@ -260,9 +276,9 @@ class GroundBasedTracker:
         tent = [t for t in ground if t.state == TENTATIVE]
 
         gb, gs = (boxes, sigs) if multi else (None, None)
-        p1, live_left, high_left = self._match(live, high, xy, R, self.a1, gb, gs)  # 1: confident detections
-        p2, live_left, low_left = self._match(live_left, low, xy, R, self.a2, gb, gs)  # 2: weak detections, leftover tracks
-        p3, tent_left, high_left = self._match(tent, high_left, xy, R, self.a1, gb, gs)  # 3: tentative tracks
+        p1, live_left, high_left = self._match(live, high, xy, R, self.a1, gb, gs, gated)  # 1: confident detections
+        p2, live_left, low_left = self._match(live_left, low, xy, R, self.a2, gb, gs, gated)  # 2: weak detections, leftover tracks
+        p3, tent_left, high_left = self._match(tent, high_left, xy, R, self.a1, gb, gs, gated)  # 3: tentative tracks
         p4 = p5 = []
         img_only = [t for t in self.tracks if t.x is None]
         if multi:
@@ -304,11 +320,23 @@ class GroundBasedTracker:
             held[j] = t.held and ids[j] >= 0
         for t in self.tracks:
             if id(t) not in matched:
-                t.misses += 1
+                # the gate refused its person, who is right there: it waited, it didn't lose them (up to GATE_WAIT_MAX)
+                if self.gate_wait_holds and t.waited and t.wait_run < GATE_WAIT_MAX:
+                    t.wait_run += 1
+                else:
+                    t.misses += 1
                 if t.state == CONFIRMED:
                     t.state = COASTED
-        self.tracks = [t for t in self.tracks
-                       if not (t.state == TENTATIVE and t.misses >= 2) and not (t.state == COASTED and t.misses > self.max_age)]
+            else:
+                t.wait_run = 0
+        keep = []
+        for t in self.tracks:
+            gone = (t.state == TENTATIVE and t.misses >= 2) or (t.state == COASTED and t.misses > self.max_age)
+            if gone and t.state != TENTATIVE and self.n_updates - t.last_wait <= self.max_age + 1:
+                self.n_gate_ended += 1
+            if not gone:
+                keep.append(t)
+        self.tracks = keep
         for j in high_left:  # new tentative tracks
             t = _Track(self.next_id, xy[j], R[j], self.dt, self.wx, self.wy, self.vmax)
             t.last_xy = (xy[j][0], xy[j][1])

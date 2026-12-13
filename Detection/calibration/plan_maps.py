@@ -6,7 +6,10 @@ they line up when laid side by side:
     map 1  Scene     3.0 / 3.1  homography/scene.png              frame with the ground grid + plan
     map 2  People    4.1        checks/<clip_id>/people_plan.png  every detection's foot point
     map 3  Movement  4.1        checks/<clip_id>/tracks_plan.png  tracks, jumps, stitch joins
-    map 4  Behavior  8.0        (draw_behavior; 8.0 not built yet)
+    map 4  Behavior  8.1        (draw_behavior, from 8.0's tables)
+
+Every map also shows the site's elements when Data/Sites/<site>/site_elements.geojson exists (3.3):
+outline, light fill by type, name.
 
 Use:
     import plan_maps as pm
@@ -26,7 +29,8 @@ import sys
 import numpy as np
 import matplotlib
 
-matplotlib.use("Agg")
+if not any(m in sys.modules for m in ("ipykernel", "matplotlib_inline")):
+    matplotlib.use("Agg")  # scripts write files; in a notebook keep its inline backend, or no map is shown
 import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -43,6 +47,10 @@ STYLE = {  # as in plan.png
     "view": "#2a78d6", "area": "#eb6834", "point": "#e34948", "outside": "#b5b4b0",
     "jump": "#c62828", "short": "#9e9d99",
 }
+ELEMENT_COLOR = {  # site elements (3.3): light fill + outline by type
+    "bench": "#8c6d46", "table": "#b07aa1", "planter": "#59a14f", "path": "#8f8f8a",
+    "entrance": "#d1495b", "zone": "#4e79a7", "other": "#a39d97",
+}
 # legend bottom-left, just under the plan so it never covers the camera or the people
 LEGEND = dict(loc="upper left", bbox_to_anchor=(0, -0.13), ncol=2, fontsize=8, frameon=False)
 
@@ -54,6 +62,41 @@ def load_study_area_ground(cfg):
 
     p = cfg["calib_dir"] / "study_area_ground.geojson"
     return shape(json.load(open(p))["features"][0]["geometry"]) if p.exists() else None
+
+
+def site_elements_path(calib):
+    """Data/Sites/<site>/site_elements.geojson for this bundle's site (the bundle sits in <site>/<camera>/)."""
+    p = calib.get("path")
+    return Path(p).parents[1] / "site_elements.geojson" if p else None
+
+
+def load_site_elements(path):
+    """[(properties, shapely geometry)] from a site_elements.geojson; [] if there is none."""
+    from shapely.geometry import shape
+
+    if path is None or not Path(path).exists():
+        return []
+    return [(f["properties"], shape(f["geometry"])) for f in json.load(open(path))["features"]]
+
+
+def draw_site_elements(ax, elements, zorder=3):
+    """Outline, light fill by type and name label for each site element (lines: a thicker stroke)."""
+    label = "site elements (3.3)"
+    for p, g in elements:
+        col = ELEMENT_COLOR.get(p.get("type"), ELEMENT_COLOR["other"])
+        for part in getattr(g, "geoms", [g]):
+            if part.geom_type == "Polygon":
+                xy = np.array(part.exterior.coords)
+                ax.fill(xy[:, 0], xy[:, 1], color=col, alpha=0.18, lw=0, zorder=zorder)
+                ax.plot(xy[:, 0], xy[:, 1], color=col, lw=1.2, zorder=zorder, label=label)
+            else:
+                xy = np.array(part.coords)
+                ax.plot(xy[:, 0], xy[:, 1], color=col, lw=2.2, alpha=0.8, zorder=zorder, label=label)
+            label = None  # one legend entry for all of them
+        poly = g.geom_type.endswith("Polygon")
+        c = g.representative_point() if poly else g.interpolate(0.5, normalized=True)
+        ax.annotate(p.get("name", ""), (c.x, c.y), xytext=(0, 0 if poly else 4), textcoords="offset points", fontsize=7,
+                    color=STYLE["ink2"], ha="center", va="center" if poly else "bottom", zorder=zorder + 2)
 
 
 def load_study_area_px(cfg):
@@ -121,9 +164,9 @@ def scene_extent(calib, study_area_ground, margin=2.0):
 
 # ------------------------------ base map ------------------------------
 def draw_base(ax, calib, study_area_ground=None, points=None, measurements=None, show_view=True,
-              extent=None, title=None):
-    """1 m grid, camera view (<= 30 m), study area outline, camera marker with height and facing
-    arrow, optional reference points ({name: (x, y)}) and tape measurements ([(a, b, m)]),
+              extent=None, title=None, show_elements=True):
+    """1 m grid, camera view (<= 30 m), study area outline, site elements (3.3's site_elements.geojson,
+    when it exists and show_elements), camera marker with height and facing arrow, optional reference points ({name: (x, y)}) and tape measurements ([(a, b, m)]),
     axis note (origin, axes, georeference), equal aspect, legend bottom-left. Returns the extent."""
     S = STYLE
     ext = extent or scene_extent(calib, study_area_ground)
@@ -139,6 +182,8 @@ def draw_base(ax, calib, study_area_ground=None, points=None, measurements=None,
     for k, g in enumerate(getattr(sa, "geoms", [sa]) if sa is not None else []):
         xy = np.array(g.exterior.coords)
         ax.plot(xy[:, 0], xy[:, 1], color=S["area"], lw=2, zorder=4, label="study area" if k == 0 else None)
+    if show_elements:
+        draw_site_elements(ax, load_site_elements(site_elements_path(calib)))
     if points:
         for a, b, d in measurements or []:
             if a in points and b in points:

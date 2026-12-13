@@ -179,6 +179,139 @@ def test_fallback_standing_op():
     assert approx(r["scores"]["hip_angle_window"], 0.5)
 
 
+LEG = {"feature": "leg_tilt_window", "op": ">=", "value": 15, "tolerance": 5}
+TORSO = {"feature": "torso_tilt_window", "op": ">=", "value": 15, "tolerance": 5}
+ANY_RULE = {"conditions": [{"any_of": [LEG, TORSO], "role": "required"},
+                           {"feature": "posture_duration", "op": ">=", "value": 8, "tolerance": 0, "role": "required"}],
+            "confidence": {"supporting_weight": 0.5}}
+
+
+def test_any_of_both_known():
+    r = re_.evaluate(ANY_RULE, {"leg_tilt_window": 12.5, "torso_tilt_window": 20, "posture_duration": 10})
+    key = "leg_tilt_window_or_torso_tilt_window"
+    assert r["status"] == "evaluated" and r["scores"][key] == 1.0  # max(0.5, 1.0)
+    assert approx(r["member_scores"]["leg_tilt_window"], 0.5) and r["member_scores"]["torso_tilt_window"] == 1.0
+    assert not r["partial"]
+
+
+def test_any_of_one_unknown():
+    r = re_.evaluate(ANY_RULE, {"leg_tilt_window": math.nan, "torso_tilt_window": 12.5, "posture_duration": 10})
+    assert r["status"] == "evaluated" and approx(r["scores"]["leg_tilt_window_or_torso_tilt_window"], 0.5)
+    assert r["partial"] and "leg_tilt_window" in r["missing_features"]
+    assert approx(r["confidence"], 0.5)
+
+
+def test_any_of_both_unknown():
+    r = re_.evaluate(ANY_RULE, {"leg_tilt_window": math.nan, "torso_tilt_window": math.nan, "posture_duration": 10})
+    assert r["status"] == "cannot_evaluate" and math.isnan(r["confidence"])
+
+
+CONTACT = {"feature": "support_contact", "op": "==", "value": ["object", "surface"], "tolerance": 0}
+ALL_FB_RULE = {"conditions": [
+    {"feature": "balance_offset", "op": ">", "value": 0.05, "tolerance": 0.03, "role": "required",
+     "fallback": {"all_of": [TORSO, CONTACT], "confidence_cap": 0.5}},
+    {"feature": "posture_duration", "op": ">=", "value": 8, "tolerance": 0, "role": "required"}],
+    "confidence": {"supporting_weight": 0.5}}
+
+
+def test_all_of_fallback_capped():
+    r = re_.evaluate(ALL_FB_RULE, {"balance_offset": math.nan, "torso_tilt_window": 20,
+                                   "support_contact": "object", "posture_duration": 10})
+    assert r["status"] == "evaluated" and r["route"] == "fallback:torso_tilt_window_and_support_contact"
+    assert r["scores"]["balance_offset"] == 1.0 and r["confidence"] <= 0.5 and approx(r["confidence"], 0.5)
+
+
+def test_all_of_fallback_member_unknown():
+    r = re_.evaluate(ALL_FB_RULE, {"balance_offset": math.nan, "torso_tilt_window": 20,
+                                   "support_contact": math.nan, "posture_duration": 10})
+    assert r["status"] == "cannot_evaluate" and math.isnan(r["confidence"])
+
+
+WHEN_TEXT = "hip_angle_window < 125 and folded_leg_count >= 1"
+WHEN_RULE = {"behavior": "leaning",
+             "conditions": [{"feature": "posture_duration", "op": ">=", "value": 8, "tolerance": 0, "role": "required"}],
+             "exclusions": [{"when": WHEN_TEXT}],
+             "needs_features": ["hip_angle_window", "folded_leg_count"],
+             "confidence": {"supporting_weight": 0.5}}
+
+
+def test_when_exclusion():
+    r = re_.evaluate(WHEN_RULE, {"posture_duration": 10, "hip_angle_window": 100, "folded_leg_count": 2})
+    assert r["status"] == "excluded" and r["excluded_by"] == f"when: {WHEN_TEXT}"
+    r = re_.evaluate(WHEN_RULE, {"posture_duration": 10, "hip_angle_window": 140, "folded_leg_count": 2})
+    assert r["excluded_by"] is None and r["status"] == "evaluated"
+    r = re_.evaluate(WHEN_RULE, {"posture_duration": 10, "hip_angle_window": math.nan, "folded_leg_count": 2})
+    assert r["excluded_by"] is None and r["status"] == "evaluated"  # unknown doesn't fire
+
+
+def test_leaning_unsupported_formats():
+    import importlib.util
+    import json
+    here = Path(__file__).resolve().parent
+    spec = importlib.util.spec_from_file_location("a71", here / "7.1_apply_rules.py")
+    a71 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(a71)
+    rule = json.load(open(here.parent / "Behaviors" / "Leaning" / "rules.json"))
+    assert a71.unsupported_formats(rule) == [], a71.unsupported_formats(rule)
+    assert a71.posture_condition(rule) is rule["conditions"][0]  # the any_of tilt group
+
+
+# ---------------------------------------------------------------- tilts and the posture condition (registry)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Detection" / "features"))
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import body_geometry as bg  # noqa: E402
+import feature_registry as fr  # noqa: E402
+
+
+def synthetic_camera(pitch_deg):
+    """1920 x 1080 pinhole, 6 m above the ground, looking along +y and pitch_deg below the horizon."""
+    K = np.array([[1000.0, 0, 960], [0, 1000, 540], [0, 0, 1]])
+    a = math.radians(pitch_deg)
+    xc, zc = np.array([1.0, 0, 0]), np.array([0, math.cos(a), -math.sin(a)])
+    R = np.vstack([xc, np.cross(zc, xc), zc])  # rows: camera x (right), y (down), z (forward) in world
+    C = np.array([0, 0, 6.0])
+    return bg.Camera(K, R, -R @ C)
+
+
+def project(cam, P):
+    q = (cam.K @ (cam.R @ np.asarray(P, float).T + cam.t[:, None])).T
+    return q[:, :2] / q[:, 2:]
+
+
+def test_tilt_vertical_is_zero():
+    cam = synthetic_camera(30)
+    base = np.array([[x, y, 0] for x in (-6, 0, 6) for y in (6, 12, 20)], float)
+    low, high = project(cam, base), project(cam, base + [0, 0, 1.7])
+    assert (low[:, 0].min() < 500) and (low[:, 0].max() > 1400)  # spread across the image
+    t = fr._tilts(cam, low, high)
+    assert np.all(t < 0.5), t
+
+
+def test_tilt_lean_across_view():
+    # a sideways lean reads as atan(tan(lean) / cos(d)) in the image, d = how steeply the camera
+    # looks down at the person; at 30 m from a 6 m camera d ~ 11 deg, so 20 deg reads ~20.4
+    cam = synthetic_camera(11)
+    lean = math.radians(20)
+    base = np.array([[0, 30, 0]], float)
+    top = base + 1.7 * np.array([math.sin(lean), 0, math.cos(lean)])
+    t = fr._tilts(cam, project(cam, base), project(cam, top))[0]
+    assert abs(t - 20) < 1.0, t
+    assert math.isnan(fr._tilts(cam, np.array([[np.nan, np.nan]]), project(cam, top))[0])
+
+
+def test_holds_any_of_tilt():
+    cond = {"any_of": [{"feature": "leg_tilt_window", "op": ">=", "value": 15, "tolerance": 5},
+                       {"feature": "torso_tilt_window", "op": ">=", "value": 15, "tolerance": 5}], "role": "required"}
+    f = pd.DataFrame({"leg_tilt": [np.nan, 10, np.nan, 3], "torso_tilt": [18, np.nan, np.nan, 20],
+                      "hip_angle": [170, 170, 170, 170]})
+    holds, known = fr._holds(f, {"posture_condition": cond})
+    assert holds.tolist() == [True, False, False, True] and known.tolist() == [True, True, False, True]
+    # older callers: hip_condition only
+    holds, known = fr._holds(f, {"hip_condition": {"op": ">=", "value": 130}})
+    assert holds.all() and known.all()
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0

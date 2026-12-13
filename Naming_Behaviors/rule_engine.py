@@ -2,7 +2,8 @@
 
 A behavior's rules.json is read as written; nothing here edits it. Three pieces:
 
-    score(x, op, value, tolerance)   one condition, 0-1 (None = unknown)
+    score(x, op, value, tolerance)   one feature against a threshold, 0-1 (None = unknown)
+    cond_score(condition, values)    one condition (a feature, or an any_of / all_of group), with fallback
     evaluate(rule, values)           conditions + exclusions -> status and confidence
     parse_when(text, ...)            a confusion's or flag's `when` text -> an expression,
                                      or Unparsed (the text is then listed, never guessed)
@@ -83,46 +84,128 @@ def score(x, op, v, t=0):
     raise ValueError(f"unknown op {op!r}")
 
 
-def cond_score(c, values):
-    """(score, route, cap) of one condition. If the condition's feature is unknown and it has a
-    `fallback` whose feature is known, the fallback's score stands in: route
-    "fallback:<feature>", cap = the fallback's confidence_cap. Both unknown -> (None, "primary", None)."""
-    s = score(values.get(c["feature"]), c["op"], c["value"], c.get("tolerance", 0))
+# ---------------------------------------------------------------- condition shapes
+# A condition (and a fallback) is one feature {feature, op, value, tolerance}, or a group:
+#   {"any_of": [...]}  passes on its stronger member: score = max over the members that can be
+#                      measured, so one cue can carry it when the other isn't visible. Unknown only
+#                      when none can be measured; members left unmeasured are listed as missing and
+#                      the result is marked partial.
+#   {"all_of": [...]}  needs every member: score = min; unknown if any member is unknown.
+# Groups can nest and can carry a "name" (else named from their members, joined _or_ / _and_).
+# An exclusion is one feature {feature, op, value}, or {"when": "<expression>"} (see evaluate).
+def condition_key(c):
+    """The name a condition's score goes by (scores dict, score__ column)."""
+    if "feature" in c:
+        return c["feature"]
+    if c.get("name"):
+        return c["name"]
+    kind = "any_of" if "any_of" in c else "all_of"
+    return ("_or_" if kind == "any_of" else "_and_").join(condition_key(m) for m in c[kind])
+
+
+def members(c):
+    """The single-feature conditions inside c (c itself if it is one), not its fallback."""
+    if "feature" in c:
+        return [c]
+    return [x for m in c.get("any_of", c.get("all_of", [])) for x in members(m)]
+
+
+def condition_features(c, fallback=True):
+    """Every feature a condition reads, in order: its members', then its fallback's."""
+    out = [m["feature"] for m in members(c)]
+    if fallback and c.get("fallback"):
+        out += condition_features(c["fallback"])
+    return list(dict.fromkeys(out))
+
+
+def group_score(c, values):
+    """(score 0-1 or None, [member features left unmeasured inside an any_of that still scored])."""
+    if "feature" in c:
+        return score(values.get(c["feature"]), c["op"], c["value"], c.get("tolerance", 0)), []
+    if "any_of" in c:
+        parts = [group_score(m, values) for m in c["any_of"]]
+        known = [s for s, _ in parts if s is not None]
+        if not known:
+            return None, []
+        missed = [f for m, (s, inner) in zip(c["any_of"], parts)
+                  for f in (condition_features(m, False) if s is None else inner)]
+        return max(known), missed
+    if "all_of" in c:
+        parts = [group_score(m, values) for m in c["all_of"]]
+        if any(s is None for s, _ in parts):
+            return None, []
+        return min(s for s, _ in parts), [f for _, inner in parts for f in inner]
+    raise ValueError(f"a condition needs feature, any_of or all_of: {c}")
+
+
+def _cond(c, values):
+    """(score, route, cap, missed members) of one condition, fallback included."""
+    s, missed = group_score(c, values)
     fb = c.get("fallback")
     if s is None and fb:
-        s2 = score(values.get(fb["feature"]), fb["op"], fb["value"], fb.get("tolerance", 0))
+        s2, missed2 = group_score(fb, values)
         if s2 is not None:
-            return s2, f"fallback:{fb['feature']}", fb.get("confidence_cap")
-    return s, "primary", None
+            return s2, f"fallback:{condition_key(fb)}", fb.get("confidence_cap"), missed2
+    return s, "primary", None, missed
+
+
+def cond_score(c, values):
+    """(score, route, cap) of one condition. If the condition is unknown and it has a `fallback`
+    that can be measured, the fallback's score stands in: route "fallback:<its key>",
+    cap = the fallback's confidence_cap. Both unknown -> (None, "primary", None)."""
+    return _cond(c, values)[:3]
+
+
+_WHEN = {}  # exclusion `when` text -> Expr (parsed once)
+
+
+def when_expr(text, features, self_name):
+    """An exclusion's `when` text, parsed once (raises Unparsed)."""
+    if text not in _WHEN:
+        _WHEN[text] = parse_when(text, features, self_name)
+    return _WHEN[text]
 
 
 # ---------------------------------------------------------------- one result
 def evaluate(rule, values):
     """Status and confidence of one result (a track, window or episode) from its feature values.
 
-    Exclusions veto first (an exclusion on an unknown feature doesn't fire). Then: any
-    required condition unknown -> cannot_evaluate. Otherwise req = min(required),
+    Exclusions veto first: a feature exclusion fires when its feature fully meets it; a `when`
+    exclusion fires only when its expression is True (unknown doesn't fire). Then: any required
+    condition unknown -> cannot_evaluate. Otherwise req = min(required),
     sup = mean(supporting, unknown counted as 0.5), confidence = req * ((1 - w) + w * sup).
-    A condition's `fallback` stands in when its own feature is unknown (cond_score); confidence
-    is then capped at the fallback's confidence_cap, and route says which fallback was used."""
-    out = {"scores": {}, "missing_features": [], "excluded_by": None}
-    routes, caps = [], []
+    A condition's `fallback` stands in when the condition is unknown (cond_score); confidence is
+    then capped at the fallback's confidence_cap, and route says which fallback was used.
+    scores: {condition key: score}; member_scores: each group member's own score."""
+    out = {"scores": {}, "member_scores": {}, "missing_features": [], "excluded_by": None}
+    routes, caps, missed = [], [], []
     for c in rule.get("conditions", []):
-        s, route, cap = cond_score(c, values)
-        out["scores"][c["feature"]] = s
+        s, route, cap, m = _cond(c, values)
+        out["scores"][condition_key(c)] = s
+        if "feature" not in c:
+            for x in members(c):
+                out["member_scores"][x["feature"]] = group_score(x, values)[0]
+        missed += m
         if route != "primary":
             routes.append(route)
             if cap is not None:
                 caps.append(float(cap))
     out["route"] = ";".join(routes) if routes else "primary"
+    feats = set(values) | set(rule.get("needs_features", [])) | {f for c in rule.get("conditions", []) for f in condition_features(c)}
     for e in rule.get("exclusions", []):
-        s = score(values.get(e["feature"]), e["op"], e["value"], 0)
-        if s is not None and s >= 1.0:
-            out["excluded_by"] = e["feature"]
+        if "when" in e:
+            fired = when_expr(e["when"], feats, rule.get("behavior")).ev({"values": values, "self": None, "windows": None}) is True
+            label = f"when: {e['when']}"
+        else:
+            s = score(values.get(e["feature"]), e["op"], e["value"], 0)
+            fired, label = s is not None and s >= 1.0, e["feature"]
+        if fired:
+            out["excluded_by"] = label
             break
-    req = [(c["feature"], out["scores"][c["feature"]]) for c in rule["conditions"] if c["role"] == "required"]
-    sup = [(c["feature"], out["scores"][c["feature"]]) for c in rule["conditions"] if c["role"] == "supporting"]
-    out["missing_features"] = [f for f, s in req + sup if s is None]
+    keyed = [(condition_key(c), c["role"]) for c in rule["conditions"]]
+    req = [(k, out["scores"][k]) for k, role in keyed if role == "required"]
+    sup = [(k, out["scores"][k]) for k, role in keyed if role == "supporting"]
+    out["missing_features"] = [f for f, s in req + sup if s is None] + [f for f in dict.fromkeys(missed)]
     out["partial"] = bool(out["missing_features"])
     w = float(rule.get("confidence", {}).get("supporting_weight", 0.5))
     sup_vals = [0.5 if s is None else s for _, s in sup]

@@ -140,9 +140,23 @@ SWAP_HUE_MAX = 0.35  # swap gating (groundbased_tracker._swap_gate): a track can
 #                      2026-12-12 (01aa 16 / 17 / 159 / 553 / 1047 / 1100): tracks swapped between people sitting side by
 #                      side; diagnosed as the ground-distance matching taking a neighbour's detection when it got a
 #                      box-bottom ground point. When unsure the track waits. None = off
-DUPLICATES = True  # drop a second, smaller detection on a person already detected (tracking_utils.find_duplicates: inner
-#                    box >= 80% inside, the same skeleton, the same clothing, >= 3 s as two tracks; Zach's check: 01aa 1352
-#                    inside 1106). Two tracking passes; the dropped detections stay in the file (duplicate = True, no track)
+DROP_DUPLICATES = False  # drop a second, smaller detection on a person already detected (tracking_utils.find_duplicates:
+#                          inner box >= 80% inside, the same skeleton, the same clothing, >= 3 s as two tracks). OFF: Zach's
+#                          check 2026-12-12 of 3 dropped duplicates: 2 were DIFFERENT people (a seated person inside a standing
+#                          person's box), and dropping 10,437 detections split sitters (his groups 36 -> 62). When True: two
+#                          tracking passes; the dropped detections stay in the file (duplicate = True, no track)
+GATE_BOX_ONLY = True  # the swap gate (and its head / no-rival rules) applies only to detections whose ground point is
+#                       the box bottom: the diagnosed swaps were all neighbours' box-bottom detections taken by ground
+#                       distance; gating every detection split long sitters (five-clip trial: G9 carried by 19 tracks
+#                       with the gate, 5 without). ON after Zach's check join_check_2026-12-12_boxgate (variant F): the
+#                       bench swaps of regressions 01-04 and 06 fixed, no wrong joins seen (05, 10, 12: one track on
+#                       the spot; 07-09, 11: the same person, split)
+NO_RIVAL_WAIT = False  # trial: a held / still track also waits (no rival needed) when the detection's hue is over SWAP_HUE_MAX
+#                        and a detection overlapping its own last box is in the same frame (its own person is still there).
+#                        Zach's check: regression05 (01aa 1047 / 1074) swapped because nobody else was tracked on the person
+#                        beside them, so the gate had no rival to prefer
+GATE_WAIT_HOLDS = True  # frames a track waits because of the swap gate don't count toward max_age when its person is
+#                         right there (it waited, it didn't lose them; up to 300 frames)
 HELD_IOU_MARGIN = 0.15  # a held track continues only with a detection it clearly owns: overlap at least this
 #                        much above the detection's overlap with any other live track, and hue closer than that
 #                        neighbour's. Zach's check 2026-12-12: held06 (01ag track 1038) switched between two
@@ -159,6 +173,10 @@ SAME_SPOT_IMAGE = True  # also the same spot in the IMAGE (reason "same_spot_ima
 #                         of the 10 longest (28-30 s hidden): 9 right, 1 wrong (a standing person leaned over
 #                         the sitter); your groups 42 -> 38 person ids
 SAME_SPOT_IMAGE_IOU = 0.5
+SAME_SPOT_IMAGE_REGION = "box"  # trial "upper": stillness and overlap on the head and shoulders, not the whole box. Zach's
+#                                 check: 01ab 1574 -> 1593 -> 1657 -> 1703 -> 1802 -> 1826 is one seated person, refused
+#                                 because the box bottom moves as the legs are covered and uncovered (overlap 0.39-0.49,
+#                                 "not still")
 SAME_SPOT_IMAGE_TAU = 0.35  # hue limit for same-spot joins only (same_spot_image and same_spot; every other join keeps
 #                             STITCH_TAU). Group test 2026-12-12: colour refused most breaks of long sitters (77), hue
 #                             just over 0.20 (0.21-0.33) because their torso is covered differently in each piece
@@ -602,17 +620,21 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
         sigs = tu.det_signatures(dh)
         trk_stats, stitch_stats = {}, {}
         multi = {"held_iou": HELD_IOU_MIN, "held_hue": HELD_HUE_MAX, "held_iou_no_hue": HELD_IOU_NO_HUE,
-                 "start_untrusted": START_UNTRUSTED_TRACKS, "held_iou_margin": HELD_IOU_MARGIN, "swap_hue_max": SWAP_HUE_MAX}
-        df["track_id"], df["position_held"] = tu.run_groundbased(df, g, R, eff_fps, sigs=sigs, stats=trk_stats, multi=multi)
+                 "start_untrusted": START_UNTRUSTED_TRACKS, "held_iou_margin": HELD_IOU_MARGIN, "swap_hue_max": SWAP_HUE_MAX,
+                 "gate_wait_holds": GATE_WAIT_HOLDS, "no_rival_wait": NO_RIVAL_WAIT}
+        gate_mask = (df["ground_source"] == "box").to_numpy() if GATE_BOX_ONLY else None
+        df["track_id"], df["position_held"] = tu.run_groundbased(df, g, R, eff_fps, sigs=sigs, stats=trk_stats, multi=multi,
+                                                                 gate_mask=gate_mask)
         df["duplicate"] = False
         dup_pairs = pd.DataFrame()
-        if DUPLICATES:
+        if DROP_DUPLICATES:
             drop, dup_pairs = tu.find_duplicates(df, df["track_id"].to_numpy(), sigs)
             if drop.any():  # second pass without the inner detections
                 keep = np.flatnonzero(~drop)
                 trk_stats = {}
                 ids2, held2 = tu.run_groundbased(df.iloc[keep], g[keep], R[keep], eff_fps, sigs=[sigs[i] for i in keep],
-                                                 stats=trk_stats, multi=multi)
+                                                 stats=trk_stats, multi=multi,
+                                                 gate_mask=None if gate_mask is None else gate_mask[keep])
                 ids, held = np.full(len(df), -1), np.zeros(len(df), bool)
                 ids[keep], held[keep] = ids2, held2
                 trk_stats["gate_events"] = [(int(keep[r]), tid, why) for r, tid, why in trk_stats.get("gate_events", [])]
@@ -660,6 +682,7 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
                 image_iou_min=SAME_SPOT_IMAGE_IOU,
                 same_spot_tau=SAME_SPOT_IMAGE_TAU,
                 same_spot_box_ratio=SAME_SPOT_BOX_RATIO,
+                image_region=SAME_SPOT_IMAGE_REGION,
             )
             joins, mapping, possible = tu.stitch(
                 tracks, STITCH_SLACK_M, STITCH_TAU, use_estimated=ESTIMATED_IN_STITCHING,
@@ -800,7 +823,8 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
          f"{trk_stats.get('n_held_refused_why', {}).get('margin', 0) if len(df) else 0}; "
          f"its hue was closer: {trk_stats.get('n_held_refused_why', {}).get('hue', 0) if len(df) else 0})"
          if HELD_IOU_MARGIN is not None else "Held exclusivity: off"),
-        (f"Swap gating: tracks waited instead of taking their best detection {len(gate)} times "
+        (f"Swap gating: tracks waited instead of taking their best detection {len(gate)} times; tracks ended by the gate "
+         f"(removed within max_age of a wait): {trk_stats.get('n_gate_ended', 0)}; "
          f"({', '.join(f'{k} {v}' for k, v in gate.why.value_counts().items()) or 'none'}); duplicates dropped: "
          f"{int(df['duplicate'].sum())} detections in {len(dup_pairs)} track pairs" if len(df) else "Swap gating: -"),
         "Ground source: " + ", ".join(f"{k} {v} ({v / max(1, len(df)):.0%})" for k, v in src_n.items())

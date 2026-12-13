@@ -17,6 +17,9 @@ so the scripts are not changed):
       5.0         one clip at a time
       5.1         the camera's clips (one at a time if the whole run fails)
       7.0, 7.1, 7.2, 7.3 (the camera), 8.0 (every camera, so the tables hold all of them)
+      group test  (cam01c only, after its 7.0) Zach's groups 1-8 traced to tonight's person_ids (G9 / G10
+                  left out: built from pieces that already contained swaps). The CVAT hand count is the
+                  measure from now on; the group test stays as a regression check
       9.0 review batch (REVIEW_BATCH; footage needed for the clips, else checklist only) and
       9.2 CVAT samples (CVAT_SAMPLES; footage needed), on that camera's final tracking
 A clip that fails is logged and the next one runs; a later per-clip step skips the clips that failed before
@@ -69,6 +72,8 @@ START_TIME_SOURCE = "anchored"
 ANCHOR_CLIP = "nycmancolumbuspark_20261202_cam01c_01aa"  # start 13:32 typed at ingest (1.0's START)
 STEP_TIMEOUT_H = 6.0  # a step running longer than this is stopped (logged as failed)
 KEEP_AWAKE = True  # keep the Mac awake until the runner finishes (plugged in)
+START_AT_7 = True  # True: skip 4.0-5.1 (re-track, 4.2, features) and start each camera at 7.0, when tracks and
+#                    features from an earlier run are current (2026-12-13: re-run after the 7.1 fix)
 DRY_RUN = False  # True: plan, start-time estimates and counts only; runs no step, changes nothing
 REPORT_DIR = None  # None = Data/Sites/<SITE>/reports
 # ===========================================================================
@@ -274,6 +279,57 @@ def min_duration_s():
     return float(m.group(1)) if m else 5.0
 
 
+# ------------------------------------------------------------------ group test (cam01c, Zach's groups 1-8)
+# Zach's groups 1-8 (people he marked as one person each), as detections (frame, det) of the run they were
+# defined on; a tracking-only re-run keeps (frame, det), so each group can be traced to tonight's person_ids.
+# G9-G11 are left out: they were built from pieces that already contained swaps, so they no longer measure anything.
+GROUP_TEST_CAMERA = "cam01c"
+GROUP_TEST_REF = "group_test_groups1-8_reference.csv"  # in that camera's checks/
+GROUP_TEST_EARLIER = {  # person_ids per group in group tests 2 / 3 / 4 (checks/group_test_2026-12-12*.md)
+    "all-day sitter": (7, 7, 7), "g2": (3, 3, 3), "g3": (3, 3, 3), "g4": (4, 4, 5),
+    "g5": (2, 2, 2), "g6": (3, 3, 3), "g7": (2, 2, 2), "g8": (2, 2, 2)}
+
+
+def group_test(cfg):
+    """Markdown lines: person_ids per group now (one per group is the target)."""
+    ref = pd.read_csv(cfg["checks_dir"] / GROUP_TEST_REF)
+    day = pd.read_csv(_day_csv(cfg), usecols=["clip_id", "track_id", "person_id"])
+    pm = {(c, int(t)): p for c, t, p in zip(day.clip_id, day.track_id, day.person_id)}
+    rows, detail = [], []
+    tracks = {}
+    for g, gref in ref.groupby("group", sort=False):
+        persons, pieces = set(), []
+        for (clip, piece), pr in gref.groupby(["clip_id", "piece"], sort=False):
+            if clip not in tracks:
+                tracks[clip] = pd.read_csv(cfg["detections_dir"] / f"{clip}_tracks.csv", usecols=["frame", "det", "track_id"])
+            m = pr.merge(tracks[clip], on=["frame", "det"])
+            m = m[m.track_id >= 0]
+            ts = m.track_id.value_counts().index.tolist()
+            ps = [pm.get((clip, int(t))) for t in ts]
+            persons |= {p for p in ps if isinstance(p, str)}
+            pieces.append(f"{piece} -> " + (", ".join(f"track {t} ({p[-6:] if isinstance(p, str) else '?'})"
+                                                      for t, p in zip(ts, ps)) or "not tracked"))
+        e = GROUP_TEST_EARLIER.get(g, ("?", "?", "?"))
+        rows.append({"group": g, "when defined": int(gref.person_ids_when_defined.iloc[0]), "test 2": e[0], "test 3": e[1],
+                     "test 4": e[2], "tonight": len(persons)})
+        detail.append(f"- **{g}** ({len(persons)}): " + "; ".join(pieces))
+    t = pd.DataFrame(rows)
+    tot = {"group": "**total**"} | {k: f"**{pd.to_numeric(t[k], errors='coerce').sum():.0f}**" for k in t.columns[1:]}
+    t = pd.concat([t, pd.DataFrame([tot])], ignore_index=True)
+    return ["## Group test (cam01c, groups 1-8)", "",
+            "person_ids per group of Zach's groups 1-8 (each is one person: 8 is perfect). Groups G9 and G10 are left "
+            "out: they were built from pieces that already contained swaps, so they no longer measure anything.", "",
+            md_table(t), "", "Your pieces -> tonight's tracks (person ids shortened):", ""] + detail + [""]
+
+
+def _day_csv(cfg):
+    d = cfg["site_dir"] / "rule_results" / "day"
+    found = sorted(d.glob(f"*_{GROUP_TEST_CAMERA}_day.csv"))
+    if not found:
+        raise FileNotFoundError(f"no *_{GROUP_TEST_CAMERA}_day.csv in {d}")
+    return found[-1]
+
+
 # ------------------------------------------------------------------ one camera
 def run_camera(log, spec, mounted, out):
     cam, date = spec["camera"], spec["date"]
@@ -321,25 +377,38 @@ def run_camera(log, spec, mounted, out):
                 if c not in failed:
                     run_step(log, key, cam, {"CAMERA": cam, "CLIPS": [c], **settings}, c)  # checks: a failure here doesn't stop a clip
 
-    for c in tracked:
-        if c.rsplit("_", 1)[-1] in detected_now:
-            continue  # just detected: 4.0 already tracked it
-        ok, _ = run_step(log, "4.0", cam, {"CAMERA": cam, "CLIPS": [c], "REUSE_DETECTIONS": True, "REDO": False,
-                                           "KEEP_AWAKE": False}, c)
-        if not ok:
-            failed.add(c)
-    whole_or_per_clip("4.1", {})
-    per_clip("4.2", {"REDO": True, "KEEP_AWAKE": False})
-    per_clip("5.0", {"KEEP_AWAKE": False})
-    whole_or_per_clip("5.1", {})
+    if START_AT_7:
+        NOTES.append(f"{cam}: 4.0-5.1 skipped (START_AT_7): tracks and features from the earlier run are used")
+    else:
+        for c in tracked:
+            if c.rsplit("_", 1)[-1] in detected_now:
+                continue  # just detected: 4.0 already tracked it
+            ok, _ = run_step(log, "4.0", cam, {"CAMERA": cam, "CLIPS": [c], "REUSE_DETECTIONS": True, "REDO": False,
+                                               "KEEP_AWAKE": False}, c)
+            if not ok:
+                failed.add(c)
+        whole_or_per_clip("4.1", {})
+        per_clip("4.2", {"REDO": True, "KEEP_AWAKE": False})
+        per_clip("5.0", {"KEEP_AWAKE": False})
+        whole_or_per_clip("5.1", {})
     if len(failed) == len(tracked):
         NOTES.append(f"{cam}: every clip failed before 7.0: camera steps not run")
         return res
     cam_ok = True
     for key, st in (("7.0", {"CAMERA": cam}), ("7.1", {"CAMERA": cam, "DATES": "all"}), ("7.2", {"CAMERA": cam}),
                     ("7.3", {"CAMERA": cam, "DATES": "all"})):
-        ok, _ = run_step(log, key, cam, st)
+        ok, r = run_step(log, key, cam, st)
         cam_ok &= ok
+        if key == "7.1" and ok and r:  # 7.1 scores each behavior on its own: say which failed or were skipped
+            NOTES.append(f"{cam}: 7.1 {r}")
+        if key == "7.0" and cam == GROUP_TEST_CAMERA and not DRY_RUN:
+            if not ok:
+                NOTES.append(f"{cam}: group test NOT run: 7.0 failed (person_ids would be stale)")
+            else:
+                try:
+                    res["group_test"] = group_test(cfg)
+                except Exception as e:
+                    NOTES.append(f"{cam}: group test failed: {type(e).__name__}: {e}")
     ok80, _ = run_step(log, "8.0", None, {"DATES": None, "CAMERAS": None})
     fresh = cam_ok and ok80 and not DRY_RUN
     if spec.get("REVIEW_BATCH"):
@@ -397,6 +466,12 @@ def write_report(log, out, before, after, mounted, crashed):
     L += ["## Failures", "", md_table(fails[["step", "camera", "clip", "status", "minutes", "error"]]) if len(fails) else "None.", ""]
     if NOTES:
         L += ["## Notes", ""] + [f"- {n}" for n in NOTES] + [""]
+    for r in out.values():
+        L += r.get("group_test", [])
+    L += ["## Tracking measure from now on", "",
+          "The CVAT hand count is the measure of tracking from now on (`Test/count_check/count_check.ipynb` on the "
+          "9.2 samples): people counted by hand in sample frames against the pipeline's boxes. The group test above "
+          "is kept only as a regression check on groups 1-8.", ""]
     L += ["## Footage drive", "", "mounted" if mounted else "**NOT mounted**: detection, review clips and CVAT samples skipped", ""]
     L += ["## Counts, wide open (8.0 instances.csv): before -> after", ""]
     if len(before) or len(after):

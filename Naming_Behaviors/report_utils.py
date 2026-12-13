@@ -6,7 +6,8 @@ Every choice is an argument; nothing has a hidden default. Typical use:
     import report_utils as ru
     T = ru.load_tables("nycmancolumbuspark")
     sel = ru.select(T["instances"], behaviors=None, cameras=None, dates=None, statuses=None,
-                    min_confidence=0.0, counted_only=False, include_image_only=True, include_censored=True)
+                    min_confidence=0.0, counted_only=False, include_image_only=True, include_censored=True,
+                    rule_versions="latest")
     per = ru.intervals(sel, size="15min", mode="overlap")
     n = ru.count(per, unit="people", by=["behavior"])
 
@@ -32,9 +33,14 @@ def tables_dir(site):
     return ROOT / "Data" / "Sites" / site / "reports" / "tables"
 
 
+MOVEMENT_COLS = ["date", "camera", "person_id", "clip_id", "track_id", "t_s", "clock", "x", "y", "position_source",
+                 "counted", "image_only", "in_study_area"]
+
+
 def load_tables(site):
-    """{instances, flags, presence, coverage, paths}: 8.0's tables, times also as timestamps
-    (t0 / t1 = date + start_s / end_s)."""
+    """{instances, flags, presence, coverage, paths, movement}: 8.0's tables, times also as timestamps
+    (t0 / t1 = date + start_s / end_s; movement: t = date + t_s). movement is an empty frame with its
+    columns when movement.csv.gz is missing (tables built before 8.0 wrote it)."""
     d = tables_dir(site)
     if not (d / "instances.csv").exists():
         raise SystemExit(f"No {d / 'instances.csv'}: run Naming_Behaviors/8.0_build_report_tables.py first")
@@ -42,10 +48,13 @@ def load_tables(site):
          "presence": pd.read_csv(d / "presence.csv"), "coverage": pd.read_csv(d / "coverage.csv")}
     p = d / "paths.csv.gz"
     T["paths"] = pd.read_csv(p) if p.exists() else pd.DataFrame(columns=["instance_id", "person_id", "t_s", "x", "y", "position_source"])
+    m = d / "movement.csv.gz"
+    T["movement"] = pd.read_csv(m) if m.exists() else pd.DataFrame(columns=MOVEMENT_COLS)
+    T["movement"]["t"] = pd.to_datetime(T["movement"]["date"]) + pd.to_timedelta(T["movement"]["t_s"], unit="s")
     for k in ("instances", "presence", "coverage"):
         _stamp(T[k])
-    for c in ("counted", "image_only", "censored_start", "censored_end", "partial"):
-        for k in ("instances", "presence"):
+    for c in ("counted", "image_only", "censored_start", "censored_end", "partial", "in_study_area"):
+        for k in ("instances", "presence", "movement"):
             if c in T[k]:
                 T[k][c] = T[k][c].map({True: True, False: False, "True": True, "False": False})
     return T
@@ -57,13 +66,48 @@ def _stamp(df):
     df["t1"] = day + pd.to_timedelta(df["end_s"], unit="s")
 
 
+def _version_key(v):
+    """A rule_version as a tuple of numbers, compared part by part ("2.1" < "10"; 3 == 3.0 == "3");
+    None when there is none."""
+    if v is None or (isinstance(v, float) and np.isnan(v)) or str(v).strip() in ("", "nan", "None"):
+        return None
+    parts = [int(float(x)) for x in str(v).strip().split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def latest_versions(instances):
+    """{behavior: its highest rule_version present} (compared with _version_key)."""
+    out = {}
+    for b, g in instances.groupby("behavior"):
+        keys = [k for k in map(_version_key, g.rule_version.unique()) if k is not None]
+        if keys:
+            out[b] = max(keys)
+    return out
+
+
 def select(instances, behaviors, cameras, dates, statuses, min_confidence, counted_only, include_image_only,
-           include_censored):
+           include_censored, rule_versions):
     """Filter instances. behaviors / cameras / dates / statuses: lists, or None for all. min_confidence:
     keep confidence >= this (instances with no confidence, e.g. too_short, are kept only when it is
     None or 0). counted_only: only counted people (7.0). include_image_only: keep people who never had a
-    ground position. include_censored: keep instances cut by a coverage edge (else only fully seen ones)."""
+    ground position. include_censored: keep instances cut by a coverage edge (else only fully seen ones).
+    rule_versions: "latest" = per behavior, only the highest rule_version present (compared as numbers,
+    part by part: 2.1 < 10), so a behavior scored by two rule versions isn't counted twice; None = every
+    version; or a dict {behavior: version} (behaviors not in it: their latest). Behaviors with no
+    rule_version at all are kept."""
     d = instances
+    if rule_versions is not None:
+        if rule_versions == "latest":
+            want = latest_versions(d)
+        elif isinstance(rule_versions, dict):
+            want = {**latest_versions(d), **{b: _version_key(v) for b, v in rule_versions.items()}}
+        else:
+            raise ValueError('rule_versions is "latest", None or a dict {behavior: version}')
+        key = d.rule_version.map(_version_key)
+        keep = [b not in want or k == want[b] for b, k in zip(d.behavior, key)]
+        d = d[np.asarray(keep, bool)]
     if behaviors is not None:
         d = d[d.behavior.isin(behaviors)]
     if cameras is not None:
@@ -148,6 +192,83 @@ def coverage_per_interval(coverage, size):
     t["interval_minutes"] = (t.interval_end - t.interval_start).dt.total_seconds() / 60
     t["partial"] = t.minutes < t.interval_minutes - 1e-6
     return t
+
+
+def movement_per_interval(movement, size, counted_only):
+    """Movement positions (one per person per second, 8.0's movement.csv.gz) with interval_start /
+    interval_end: the interval holding each position. size: any pandas frequency ("15min", "1h").
+    counted_only: only counted people (7.0). A person moving through several intervals is in each."""
+    m = movement[movement.counted == True] if counted_only else movement  # noqa: E712
+    m = m.dropna(subset=["x", "y"]).copy()
+    t = m["t"] if "t" in m else pd.to_datetime(m["date"]) + pd.to_timedelta(m["t_s"], unit="s")
+    m["interval_start"] = t.dt.floor(size)
+    m["interval_end"] = m["interval_start"] + pd.tseries.frequencies.to_offset(size)
+    return m
+
+
+# ------------------------------------------------------------------ site elements (3.3)
+def load_site_elements(site):
+    """Data/Sites/<site>/site_elements.geojson (3.3) as a DataFrame: name, type, drawn_from, date, geometry
+    (shapely, meters in the site frame). Empty if the file doesn't exist yet."""
+    from shapely.geometry import shape
+    p = ROOT / "Data" / "Sites" / site / "site_elements.geojson"
+    cols = ["name", "type", "drawn_from", "date", "geometry"]
+    if not p.exists():
+        return pd.DataFrame(columns=cols)
+    rows = [{**{k: f["properties"].get(k) for k in cols[:-1]}, "geometry": shape(f["geometry"])}
+            for f in json.load(open(p))["features"]]
+    return pd.DataFrame(rows, columns=cols)
+
+
+def _chosen(site, names, types):
+    e = load_site_elements(site)
+    if not len(e):
+        raise SystemExit(f"No Data/Sites/{site}/site_elements.geojson: draw the elements with "
+                         "Detection/calibration/3.3_draw_site_elements.py")
+    if names is not None:
+        missing = set(names) - set(e.name)
+        if missing:
+            raise ValueError(f"not in site_elements.geojson: {sorted(missing)} (there: {sorted(e.name)})")
+        e = e[e.name.isin(names)]
+    if types is not None:
+        e = e[e.type.isin(types)]
+    return e
+
+
+def in_elements(df, site, names=None, types=None, buffer_m=0.0):
+    """Rows of df (instances, movement, or anything with x, y in meters) whose x, y fall inside the chosen
+    site elements, or within buffer_m of them. names / types: lists, or None for all. A line element
+    (a path's centre line, an entrance) has no inside: give it a buffer_m. Rows with no x, y are dropped."""
+    import shapely
+    from shapely.ops import unary_union
+    e = _chosen(site, names, types)
+    if not len(e) or not len(df):
+        return df.iloc[:0]
+    area = unary_union([g.buffer(buffer_m) if buffer_m else g for g in e.geometry])
+    x, y = df["x"].to_numpy(float), df["y"].to_numpy(float)
+    ok = np.isfinite(x) & np.isfinite(y)
+    inside = np.zeros(len(df), bool)
+    inside[ok] = shapely.contains_xy(area, x[ok], y[ok]) | shapely.intersects_xy(area, x[ok], y[ok])
+    return df[inside]
+
+
+def nearest_element(df, site, types=None):
+    """df with two columns added: element (the nearest chosen site element's name) and element_distance_m
+    (meters to its edge; 0 inside a polygon). types: list, or None for all. NaN where x, y is missing."""
+    import shapely
+    e = _chosen(site, None, types)
+    out = df.copy()
+    x, y = out["x"].to_numpy(float), out["y"].to_numpy(float)
+    ok = np.isfinite(x) & np.isfinite(y)
+    name = np.full(len(out), None, object)
+    dist = np.full(len(out), np.nan)
+    if len(e) and ok.any():
+        pts = shapely.points(x[ok], y[ok])
+        D = np.column_stack([shapely.distance(g, pts) for g in e.geometry])
+        k = D.argmin(axis=1)
+        name[ok], dist[ok] = e.name.to_numpy()[k], D[np.arange(len(k)), k]
+    out["element"], out["element_distance_m"] = name, dist
+    return out
 
 
 def sweep(func, param, values):
