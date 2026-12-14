@@ -1,0 +1,9 @@
+{
+  "source_hashes": {
+    "Detection/processing/tracking_utils.py": "a2737ebc0abd170d32e2755b99cd405874d44a7fa369e91e02256b107465c293",
+    "Detection/processing/groundbased_tracker.py": "7a6f027eb4b9bdf560d9700585996adff8a8052d04e11e3d829608d8daae7350"
+  },
+  "calibration": null,
+  "temporal_basis": "frame index / source stream FPS; per-clip media-time approximation, not capture clock",
+  "inference_batch_size_notes": "first five clips used batch 1; subsequent clips batch 8; all scheduled samples retained"
+}

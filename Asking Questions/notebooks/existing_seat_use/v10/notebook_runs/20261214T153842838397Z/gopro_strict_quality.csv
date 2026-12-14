@@ -1,0 +1,7 @@
+date,camera,behavior,episodes,partial_features,left_censored,right_censored
+2026-11-19,cam01b,sitting,40,40,0,0
+2026-11-19,cam01b,standing,64,64,1,0
+2026-11-23,cam01a,sitting,513,513,5,1
+2026-11-23,cam01a,standing,152,152,3,0
+2026-12-02,cam01c,sitting,506,506,6,2
+2026-12-02,cam01c,standing,481,481,11,5

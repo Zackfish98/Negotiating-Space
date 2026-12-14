@@ -1,0 +1,4 @@
+interval_start,interval_end,camera,minutes,interval_minutes,partial
+2026-11-19,2026-11-20,cam01b,52.23833333333333,1440.0,True
+2026-11-23,2026-11-24,cam01a,49.875,1440.0,True
+2026-12-02,2026-12-03,cam01c,63.99333333333333,1440.0,True

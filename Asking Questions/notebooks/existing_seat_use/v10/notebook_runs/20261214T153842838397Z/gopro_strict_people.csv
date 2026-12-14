@@ -1,0 +1,7 @@
+interval_start,interval_end,camera,behavior,n
+2026-11-19,2026-11-20,cam01b,sitting,21
+2026-11-19,2026-11-20,cam01b,standing,34
+2026-11-23,2026-11-24,cam01a,sitting,284
+2026-11-23,2026-11-24,cam01a,standing,108
+2026-12-02,2026-12-03,cam01c,sitting,294
+2026-12-02,2026-12-03,cam01c,standing,345

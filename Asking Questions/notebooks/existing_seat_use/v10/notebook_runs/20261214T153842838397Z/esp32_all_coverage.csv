@@ -1,0 +1,4 @@
+folder,videos,encoded_seconds,decoded_frames,expected_frames,scheduled_samples,decode_gap_frames
+cam02_a1127,35,437.3,4373,4373,4373,0
+cam02_c1202,135,1455.4,14554,14554,14554,0
+cam02b_1123,97,1887.268138,35859,35859,17953,0

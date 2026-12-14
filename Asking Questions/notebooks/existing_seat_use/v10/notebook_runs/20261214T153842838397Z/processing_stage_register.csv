@@ -1,0 +1,9 @@
+stage,scope,result
+Inventory / decode,all 267 videos,completed; inspect decode gaps
+Person / pose,10 Hz target stride; native image size,completed all scheduled samples
+Tracking,shared GroundBasedTracker image-only branch + hue on every clip,completed image-only; metric branch has no calibration
+Features / Sitting / Standing rules,shared unmodified functions and rules,completed; required metric features remain missing
+Day linkage / metric movement,requires calibration and continuity,blocked; no invented links or metric coordinates
+Official ESP32 Section 8 report tables,requires valid upstream schemas and clock,not built; no invented dates or times
+Furniture evidence,1 Hz object candidates for every video,completed; unverified physical inventory
+Research question,all-video local evidence + GoPro strict reports,partial answer; missing measures remain null

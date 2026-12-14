@@ -1,0 +1,8 @@
+criterion,GoPro,ESP32
+Processed scope,Existing GoPro report tables; raw video unavailable,"All 267 non-testing videos, all scheduled pose samples"
+Ground coordinates,Provisional site-meter calibration,None; image pixels only
+Behavior strict eligibility,Eligible evaluated/countable episodes,No ground-counted eligibility; pose candidates separate
+Physical chair identity,No site-elements inventory available,Automatic object candidates; no verified physical IDs
+Continuous time,Report clocks and coverage,Per-clip media time; no assumed continuity
+Resolution conclusion,Not established from this comparison,No accuracy claim from unknown fraction
+Matched comparison,Not synchronized with ESP32,Not synchronized with GoPro

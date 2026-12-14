@@ -1,0 +1,14 @@
+{
+  "videos": 267,
+  "ground_calibration": false,
+  "multi": {
+    "held_iou": 0.5,
+    "held_hue": 0.2,
+    "held_iou_no_hue": 0.7,
+    "start_untrusted": true,
+    "held_iou_margin": 0.15,
+    "swap_hue_max": 0.35,
+    "gate_wait_holds": true,
+    "no_rival_wait": false
+  }
+}

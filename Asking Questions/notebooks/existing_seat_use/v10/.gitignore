@@ -1,0 +1,4 @@
+# Regenerable detection/appearance intermediates stay local (COMMIT_NOTES.md).
+full_run/clips/
+logs/
+*_executed.ipynb
