@@ -1,0 +1,23 @@
+{
+  "included_videos": 267,
+  "research_videos": 267,
+  "all_inference_complete": true,
+  "shared_ground_pipeline_complete": false,
+  "testing_excluded": 23,
+  "outputs": [
+    "esp32_all_clip_presence.png",
+    "esp32_all_window_audit.csv",
+    "esp32_all_scene_copresence_and_seat_candidates.csv",
+    "gopro_vs_esp32_capability.csv",
+    "esp32_all_episode_audit.csv",
+    "esp32_all_folder_evidence.csv",
+    "esp32_all_coverage.csv",
+    "processing_stage_register.csv",
+    "esp32_all_posture_and_presence.png",
+    "gopro_strict_quality.csv",
+    "esp32_research_readiness.csv",
+    "esp32_shared_tracker_audit.csv",
+    "gopro_strict_people.csv",
+    "gopro_recorded_coverage.csv"
+  ]
+}

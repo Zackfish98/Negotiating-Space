@@ -1,0 +1,44 @@
+question: How are existing seats used, how do people remain nearby and co-use the
+  space with pedestrians, and how far can the available footage explain these patterns?
+asked_by: Rachel
+asked_on: '2026-12-14'
+tables_set: GoPro 2026-12-13; ESP32 independent all-video v10 run
+notebook: Asking Questions/notebooks/existing_seat_use/v10/existing_seat_use_all_v10.ipynb
+behaviors:
+- sitting
+- standing
+where: All non-testing ESP32 clips; GoPro study areas separately
+days: ESP32 folder labels 1123,1127,1202; capture timestamps unverified
+cameras:
+- cam02b_1123
+- cam02_a1127
+- cam02_c1202
+- GoPro positions cam01a/cam01b/cam01c
+clock: ESP32 encoded per-clip media seconds; GoPro report clock; no fabricated synchronization
+time_unit: ESP32 every source frame scheduled by repository 10 Hz target stride; furniture
+  1 media Hz; no cross-clip clock pooling
+count: GoPro distinct people and episodes through report_utils; ESP32 detected person-samples
+  and clip-local tracklets, separately
+measure: All-video completeness, posture/unknown, furniture candidate associations
+  and observability
+compare: GoPro vs ESP32; not paired resolution accuracy
+trust:
+  statuses:
+  - evaluated
+  min_confidence: 0.5
+  counted_only: true
+  include_image_only: false
+  include_censored: true
+  rule_versions: latest
+output:
+- English notebook
+- processing ledger
+- per-clip CSV
+- charts
+- Korean findings
+needs:
+- ESP32 calibration for ground tracking and metric rules
+- Verified seat polygons, capacity and physical-seat crosswalk
+- Capture clock and continuity
+- Independent seat-use, group and traffic validation
+- GoPro raw videos for matched comparison

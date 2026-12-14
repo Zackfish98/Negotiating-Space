@@ -1,0 +1,25 @@
+{
+  "repo": "/Users/rachelshin/Documents/Codex/2026-12-13/referenced-chatgpt-conversation-this-is-an/work/Negotiating-Space",
+  "videos": "/Users/rachelshin/Desktop/esp32_videos",
+  "model": "/Users/rachelshin/Documents/Codex/2026-12-13/referenced-chatgpt-conversation-this-is-an/work/esp32_auto_v8/models/yolov8m-pose.pt",
+  "model_sha256": "dbe539ea268db2534390942cfdf206e521f376f19e5415967a57f6a2ddfa3c90",
+  "target_fps": 10.0,
+  "imgsz": "native longest side rounded to 32 (shared imgsz_for)",
+  "confidence": 0.2,
+  "inference_batch_size": 8,
+  "device": "mps",
+  "clip_identity": "reset per clip; no continuity assumed",
+  "association": "image IoU Hungarian >= .25 maximum gap 1 encoded second; not ground tracker",
+  "calibration": null,
+  "wall_clock_verified": false,
+  "rules": "unchanged Sitting v3 / Standing v2",
+  "included_videos": 267,
+  "excluded_testing": 23,
+  "source_hashes": {
+    "Detection/features/feature_registry.py": "91adc139e1d2efb4309cec4f06df90e78162708d051806305d0dbebacbebc336",
+    "Naming_Behaviors/7.1_apply_rules.py": "a3c6abae8c57217a554fd3108c6abc19b3be6589890cc4a7647d562b01bf41d4",
+    "Naming_Behaviors/rule_engine.py": "5aa75e29160a297f563aac79c29107916830653c24301b917e571ffcb7dcf678",
+    "Behaviors/Sitting/rules.json": "ab4263187a069cb0d347bd5275199240a509e0d5893b428cb5d2325a39928d97",
+    "Behaviors/Standing/rules.json": "f3064e414533295f57bbd408122afb2e3f3a7323691ccd54c66f66f498cabe4e"
+  }
+}

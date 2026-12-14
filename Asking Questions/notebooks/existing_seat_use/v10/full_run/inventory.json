@@ -1,0 +1,1898 @@
+{
+  "included": [
+    {
+      "relative_path": "cam02_a1127/clip120.mp4",
+      "clip_id": "cam02_a1127__clip120",
+      "folder": "cam02_a1127",
+      "bytes": 6638096,
+      "mtime_ns": 1795810803874931662
+    },
+    {
+      "relative_path": "cam02_a1127/clip121.mp4",
+      "clip_id": "cam02_a1127__clip121",
+      "folder": "cam02_a1127",
+      "bytes": 4271216,
+      "mtime_ns": 1795810811856610033
+    },
+    {
+      "relative_path": "cam02_a1127/clip122.mp4",
+      "clip_id": "cam02_a1127__clip122",
+      "folder": "cam02_a1127",
+      "bytes": 5953308,
+      "mtime_ns": 1795810818500240222
+    },
+    {
+      "relative_path": "cam02_a1127/clip123.mp4",
+      "clip_id": "cam02_a1127__clip123",
+      "folder": "cam02_a1127",
+      "bytes": 5754480,
+      "mtime_ns": 1795810829436328631
+    },
+    {
+      "relative_path": "cam02_a1127/clip124.mp4",
+      "clip_id": "cam02_a1127__clip124",
+      "folder": "cam02_a1127",
+      "bytes": 4890247,
+      "mtime_ns": 1795810832850047901
+    },
+    {
+      "relative_path": "cam02_a1127/clip125.mp4",
+      "clip_id": "cam02_a1127__clip125",
+      "folder": "cam02_a1127",
+      "bytes": 6058159,
+      "mtime_ns": 1795810834890700560
+    },
+    {
+      "relative_path": "cam02_a1127/clip126.mp4",
+      "clip_id": "cam02_a1127__clip126",
+      "folder": "cam02_a1127",
+      "bytes": 5530326,
+      "mtime_ns": 1795810836930137053
+    },
+    {
+      "relative_path": "cam02_a1127/clip127.mp4",
+      "clip_id": "cam02_a1127__clip127",
+      "folder": "cam02_a1127",
+      "bytes": 5824971,
+      "mtime_ns": 1795810838833776085
+    },
+    {
+      "relative_path": "cam02_a1127/clip128.mp4",
+      "clip_id": "cam02_a1127__clip128",
+      "folder": "cam02_a1127",
+      "bytes": 5999837,
+      "mtime_ns": 1795810851283870400
+    },
+    {
+      "relative_path": "cam02_a1127/clip129.mp4",
+      "clip_id": "cam02_a1127__clip129",
+      "folder": "cam02_a1127",
+      "bytes": 4208877,
+      "mtime_ns": 1795810855668200400
+    },
+    {
+      "relative_path": "cam02_a1127/clip130.mp4",
+      "clip_id": "cam02_a1127__clip130",
+      "folder": "cam02_a1127",
+      "bytes": 4315810,
+      "mtime_ns": 1795810859932832945
+    },
+    {
+      "relative_path": "cam02_a1127/clip131.mp4",
+      "clip_id": "cam02_a1127__clip131",
+      "folder": "cam02_a1127",
+      "bytes": 4654945,
+      "mtime_ns": 1795810863799537362
+    },
+    {
+      "relative_path": "cam02_a1127/clip132.mp4",
+      "clip_id": "cam02_a1127__clip132",
+      "folder": "cam02_a1127",
+      "bytes": 4213025,
+      "mtime_ns": 1795810874048906674
+    },
+    {
+      "relative_path": "cam02_a1127/clip133.mp4",
+      "clip_id": "cam02_a1127__clip133",
+      "folder": "cam02_a1127",
+      "bytes": 3850370,
+      "mtime_ns": 1795810880084576875
+    },
+    {
+      "relative_path": "cam02_a1127/clip134.mp4",
+      "clip_id": "cam02_a1127__clip134",
+      "folder": "cam02_a1127",
+      "bytes": 5399613,
+      "mtime_ns": 1795810885002321339
+    },
+    {
+      "relative_path": "cam02_a1127/clip135.mp4",
+      "clip_id": "cam02_a1127__clip135",
+      "folder": "cam02_a1127",
+      "bytes": 4913879,
+      "mtime_ns": 1795810890534068960
+    },
+    {
+      "relative_path": "cam02_a1127/clip136.mp4",
+      "clip_id": "cam02_a1127__clip136",
+      "folder": "cam02_a1127",
+      "bytes": 4720956,
+      "mtime_ns": 1795810896520900395
+    },
+    {
+      "relative_path": "cam02_a1127/clip137.mp4",
+      "clip_id": "cam02_a1127__clip137",
+      "folder": "cam02_a1127",
+      "bytes": 4099687,
+      "mtime_ns": 1795810903609229019
+    },
+    {
+      "relative_path": "cam02_a1127/clip138.mp4",
+      "clip_id": "cam02_a1127__clip138",
+      "folder": "cam02_a1127",
+      "bytes": 3710164,
+      "mtime_ns": 1795810909366988880
+    },
+    {
+      "relative_path": "cam02_a1127/clip139.mp4",
+      "clip_id": "cam02_a1127__clip139",
+      "folder": "cam02_a1127",
+      "bytes": 4001506,
+      "mtime_ns": 1795810914689747058
+    },
+    {
+      "relative_path": "cam02_a1127/clip140.mp4",
+      "clip_id": "cam02_a1127__clip140",
+      "folder": "cam02_a1127",
+      "bytes": 3888533,
+      "mtime_ns": 1795810919667880334
+    },
+    {
+      "relative_path": "cam02_a1127/clip141.mp4",
+      "clip_id": "cam02_a1127__clip141",
+      "folder": "cam02_a1127",
+      "bytes": 4769265,
+      "mtime_ns": 1795810930042157145
+    },
+    {
+      "relative_path": "cam02_a1127/clip142.mp4",
+      "clip_id": "cam02_a1127__clip142",
+      "folder": "cam02_a1127",
+      "bytes": 5383253,
+      "mtime_ns": 1795810941047094493
+    },
+    {
+      "relative_path": "cam02_a1127/clip143.mp4",
+      "clip_id": "cam02_a1127__clip143",
+      "folder": "cam02_a1127",
+      "bytes": 4016412,
+      "mtime_ns": 1795810947459535357
+    },
+    {
+      "relative_path": "cam02_a1127/clip144.mp4",
+      "clip_id": "cam02_a1127__clip144",
+      "folder": "cam02_a1127",
+      "bytes": 4067919,
+      "mtime_ns": 1795810958055010573
+    },
+    {
+      "relative_path": "cam02_a1127/clip145.mp4",
+      "clip_id": "cam02_a1127__clip145",
+      "folder": "cam02_a1127",
+      "bytes": 3736492,
+      "mtime_ns": 1795810963128166963
+    },
+    {
+      "relative_path": "cam02_a1127/clip146.mp4",
+      "clip_id": "cam02_a1127__clip146",
+      "folder": "cam02_a1127",
+      "bytes": 4413646,
+      "mtime_ns": 1795810970687156156
+    },
+    {
+      "relative_path": "cam02_a1127/clip147.mp4",
+      "clip_id": "cam02_a1127__clip147",
+      "folder": "cam02_a1127",
+      "bytes": 4150204,
+      "mtime_ns": 1795810976474119193
+    },
+    {
+      "relative_path": "cam02_a1127/clip148.mp4",
+      "clip_id": "cam02_a1127__clip148",
+      "folder": "cam02_a1127",
+      "bytes": 5435385,
+      "mtime_ns": 1795810981868636644
+    },
+    {
+      "relative_path": "cam02_a1127/clip149.mp4",
+      "clip_id": "cam02_a1127__clip149",
+      "folder": "cam02_a1127",
+      "bytes": 4231285,
+      "mtime_ns": 1795810987620643545
+    },
+    {
+      "relative_path": "cam02_a1127/clip150.mp4",
+      "clip_id": "cam02_a1127__clip150",
+      "folder": "cam02_a1127",
+      "bytes": 3682980,
+      "mtime_ns": 1795810993162220003
+    },
+    {
+      "relative_path": "cam02_a1127/clip151.mp4",
+      "clip_id": "cam02_a1127__clip151",
+      "folder": "cam02_a1127",
+      "bytes": 3584557,
+      "mtime_ns": 1795810998671634741
+    },
+    {
+      "relative_path": "cam02_a1127/clip152.mp4",
+      "clip_id": "cam02_a1127__clip152",
+      "folder": "cam02_a1127",
+      "bytes": 3571038,
+      "mtime_ns": 1795811004416382223
+    },
+    {
+      "relative_path": "cam02_a1127/clip153.mp4",
+      "clip_id": "cam02_a1127__clip153",
+      "folder": "cam02_a1127",
+      "bytes": 4355790,
+      "mtime_ns": 1795811011521218519
+    },
+    {
+      "relative_path": "cam02_a1127/clip154.mp4",
+      "clip_id": "cam02_a1127__clip154",
+      "folder": "cam02_a1127",
+      "bytes": 2258123,
+      "mtime_ns": 1795811017390193416
+    },
+    {
+      "relative_path": "cam02_c1202/clip158.mp4",
+      "clip_id": "cam02_c1202__clip158",
+      "folder": "cam02_c1202",
+      "bytes": 6235331,
+      "mtime_ns": 1796328034013262412
+    },
+    {
+      "relative_path": "cam02_c1202/clip159.mp4",
+      "clip_id": "cam02_c1202__clip159",
+      "folder": "cam02_c1202",
+      "bytes": 6229153,
+      "mtime_ns": 1796328045193234847
+    },
+    {
+      "relative_path": "cam02_c1202/clip160.mp4",
+      "clip_id": "cam02_c1202__clip160",
+      "folder": "cam02_c1202",
+      "bytes": 4175737,
+      "mtime_ns": 1796328054112304504
+    },
+    {
+      "relative_path": "cam02_c1202/clip161.mp4",
+      "clip_id": "cam02_c1202__clip161",
+      "folder": "cam02_c1202",
+      "bytes": 4204812,
+      "mtime_ns": 1796328068522958216
+    },
+    {
+      "relative_path": "cam02_c1202/clip162.mp4",
+      "clip_id": "cam02_c1202__clip162",
+      "folder": "cam02_c1202",
+      "bytes": 4147737,
+      "mtime_ns": 1796328081044635436
+    },
+    {
+      "relative_path": "cam02_c1202/clip163.mp4",
+      "clip_id": "cam02_c1202__clip163",
+      "folder": "cam02_c1202",
+      "bytes": 4227221,
+      "mtime_ns": 1796328093903068961
+    },
+    {
+      "relative_path": "cam02_c1202/clip164.mp4",
+      "clip_id": "cam02_c1202__clip164",
+      "folder": "cam02_c1202",
+      "bytes": 4286326,
+      "mtime_ns": 1796328105872281996
+    },
+    {
+      "relative_path": "cam02_c1202/clip165.mp4",
+      "clip_id": "cam02_c1202__clip165",
+      "folder": "cam02_c1202",
+      "bytes": 4205394,
+      "mtime_ns": 1796328135245877147
+    },
+    {
+      "relative_path": "cam02_c1202/clip166.mp4",
+      "clip_id": "cam02_c1202__clip166",
+      "folder": "cam02_c1202",
+      "bytes": 4893023,
+      "mtime_ns": 1796328124253521532
+    },
+    {
+      "relative_path": "cam02_c1202/clip167.mp4",
+      "clip_id": "cam02_c1202__clip167",
+      "folder": "cam02_c1202",
+      "bytes": 4696512,
+      "mtime_ns": 1796328262653855510
+    },
+    {
+      "relative_path": "cam02_c1202/clip168.mp4",
+      "clip_id": "cam02_c1202__clip168",
+      "folder": "cam02_c1202",
+      "bytes": 4845348,
+      "mtime_ns": 1796328262654461716
+    },
+    {
+      "relative_path": "cam02_c1202/clip169.mp4",
+      "clip_id": "cam02_c1202__clip169",
+      "folder": "cam02_c1202",
+      "bytes": 3807004,
+      "mtime_ns": 1796328262657402288
+    },
+    {
+      "relative_path": "cam02_c1202/clip170.mp4",
+      "clip_id": "cam02_c1202__clip170",
+      "folder": "cam02_c1202",
+      "bytes": 4041504,
+      "mtime_ns": 1796328262659550363
+    },
+    {
+      "relative_path": "cam02_c1202/clip171.mp4",
+      "clip_id": "cam02_c1202__clip171",
+      "folder": "cam02_c1202",
+      "bytes": 4569381,
+      "mtime_ns": 1796328262662305268
+    },
+    {
+      "relative_path": "cam02_c1202/clip172.mp4",
+      "clip_id": "cam02_c1202__clip172",
+      "folder": "cam02_c1202",
+      "bytes": 4775554,
+      "mtime_ns": 1796328262663555972
+    },
+    {
+      "relative_path": "cam02_c1202/clip173.mp4",
+      "clip_id": "cam02_c1202__clip173",
+      "folder": "cam02_c1202",
+      "bytes": 3721542,
+      "mtime_ns": 1796328262679490574
+    },
+    {
+      "relative_path": "cam02_c1202/clip174.mp4",
+      "clip_id": "cam02_c1202__clip174",
+      "folder": "cam02_c1202",
+      "bytes": 4743277,
+      "mtime_ns": 1796328262677488457
+    },
+    {
+      "relative_path": "cam02_c1202/clip175.mp4",
+      "clip_id": "cam02_c1202__clip175",
+      "folder": "cam02_c1202",
+      "bytes": 4888642,
+      "mtime_ns": 1796328262680400529
+    },
+    {
+      "relative_path": "cam02_c1202/clip176.mp4",
+      "clip_id": "cam02_c1202__clip176",
+      "folder": "cam02_c1202",
+      "bytes": 4527153,
+      "mtime_ns": 1796328262683693515
+    },
+    {
+      "relative_path": "cam02_c1202/clip177.mp4",
+      "clip_id": "cam02_c1202__clip177",
+      "folder": "cam02_c1202",
+      "bytes": 4008698,
+      "mtime_ns": 1796328262687235543
+    },
+    {
+      "relative_path": "cam02_c1202/clip178.mp4",
+      "clip_id": "cam02_c1202__clip178",
+      "folder": "cam02_c1202",
+      "bytes": 3873209,
+      "mtime_ns": 1796328262688088373
+    },
+    {
+      "relative_path": "cam02_c1202/clip179.mp4",
+      "clip_id": "cam02_c1202__clip179",
+      "folder": "cam02_c1202",
+      "bytes": 3952035,
+      "mtime_ns": 1796328262703122353
+    },
+    {
+      "relative_path": "cam02_c1202/clip180.mp4",
+      "clip_id": "cam02_c1202__clip180",
+      "folder": "cam02_c1202",
+      "bytes": 3808649,
+      "mtime_ns": 1796328262704643597
+    },
+    {
+      "relative_path": "cam02_c1202/clip181.mp4",
+      "clip_id": "cam02_c1202__clip181",
+      "folder": "cam02_c1202",
+      "bytes": 4608171,
+      "mtime_ns": 1796328262707535252
+    },
+    {
+      "relative_path": "cam02_c1202/clip182.mp4",
+      "clip_id": "cam02_c1202__clip182",
+      "folder": "cam02_c1202",
+      "bytes": 3963038,
+      "mtime_ns": 1796328262709681452
+    },
+    {
+      "relative_path": "cam02_c1202/clip183.mp4",
+      "clip_id": "cam02_c1202__clip183",
+      "folder": "cam02_c1202",
+      "bytes": 4694141,
+      "mtime_ns": 1796328262711434278
+    },
+    {
+      "relative_path": "cam02_c1202/clip184.mp4",
+      "clip_id": "cam02_c1202__clip184",
+      "folder": "cam02_c1202",
+      "bytes": 3959421,
+      "mtime_ns": 1796328262711984776
+    },
+    {
+      "relative_path": "cam02_c1202/clip185.mp4",
+      "clip_id": "cam02_c1202__clip185",
+      "folder": "cam02_c1202",
+      "bytes": 3690987,
+      "mtime_ns": 1796328262724634183
+    },
+    {
+      "relative_path": "cam02_c1202/clip186.mp4",
+      "clip_id": "cam02_c1202__clip186",
+      "folder": "cam02_c1202",
+      "bytes": 4588793,
+      "mtime_ns": 1796328262726596550
+    },
+    {
+      "relative_path": "cam02_c1202/clip187.mp4",
+      "clip_id": "cam02_c1202__clip187",
+      "folder": "cam02_c1202",
+      "bytes": 5112107,
+      "mtime_ns": 1796328262730814158
+    },
+    {
+      "relative_path": "cam02_c1202/clip188.mp4",
+      "clip_id": "cam02_c1202__clip188",
+      "folder": "cam02_c1202",
+      "bytes": 4037983,
+      "mtime_ns": 1796328262733009108
+    },
+    {
+      "relative_path": "cam02_c1202/clip189.mp4",
+      "clip_id": "cam02_c1202__clip189",
+      "folder": "cam02_c1202",
+      "bytes": 4200710,
+      "mtime_ns": 1796328262733830021
+    },
+    {
+      "relative_path": "cam02_c1202/clip190.mp4",
+      "clip_id": "cam02_c1202__clip190",
+      "folder": "cam02_c1202",
+      "bytes": 4015780,
+      "mtime_ns": 1796328262735172557
+    },
+    {
+      "relative_path": "cam02_c1202/clip191.mp4",
+      "clip_id": "cam02_c1202__clip191",
+      "folder": "cam02_c1202",
+      "bytes": 4770386,
+      "mtime_ns": 1796328262753010985
+    },
+    {
+      "relative_path": "cam02_c1202/clip192.mp4",
+      "clip_id": "cam02_c1202__clip192",
+      "folder": "cam02_c1202",
+      "bytes": 5877902,
+      "mtime_ns": 1796328262753830315
+    },
+    {
+      "relative_path": "cam02_c1202/clip193.mp4",
+      "clip_id": "cam02_c1202__clip193",
+      "folder": "cam02_c1202",
+      "bytes": 4936287,
+      "mtime_ns": 1796328262758849920
+    },
+    {
+      "relative_path": "cam02_c1202/clip194.mp4",
+      "clip_id": "cam02_c1202__clip194",
+      "folder": "cam02_c1202",
+      "bytes": 4681249,
+      "mtime_ns": 1796328262756932386
+    },
+    {
+      "relative_path": "cam02_c1202/clip195.mp4",
+      "clip_id": "cam02_c1202__clip195",
+      "folder": "cam02_c1202",
+      "bytes": 4805596,
+      "mtime_ns": 1796328262761724075
+    },
+    {
+      "relative_path": "cam02_c1202/clip196.mp4",
+      "clip_id": "cam02_c1202__clip196",
+      "folder": "cam02_c1202",
+      "bytes": 4087078,
+      "mtime_ns": 1796328262763632817
+    },
+    {
+      "relative_path": "cam02_c1202/clip197.mp4",
+      "clip_id": "cam02_c1202__clip197",
+      "folder": "cam02_c1202",
+      "bytes": 4150372,
+      "mtime_ns": 1796328262777856635
+    },
+    {
+      "relative_path": "cam02_c1202/clip198.mp4",
+      "clip_id": "cam02_c1202__clip198",
+      "folder": "cam02_c1202",
+      "bytes": 4307424,
+      "mtime_ns": 1796328262778511174
+    },
+    {
+      "relative_path": "cam02_c1202/clip199.mp4",
+      "clip_id": "cam02_c1202__clip199",
+      "folder": "cam02_c1202",
+      "bytes": 4386235,
+      "mtime_ns": 1796328262782049784
+    },
+    {
+      "relative_path": "cam02_c1202/clip200.mp4",
+      "clip_id": "cam02_c1202__clip200",
+      "folder": "cam02_c1202",
+      "bytes": 4097748,
+      "mtime_ns": 1796328202878589014
+    },
+    {
+      "relative_path": "cam02_c1202/clip201.mp4",
+      "clip_id": "cam02_c1202__clip201",
+      "folder": "cam02_c1202",
+      "bytes": 4705026,
+      "mtime_ns": 1796328202879297261
+    },
+    {
+      "relative_path": "cam02_c1202/clip202.mp4",
+      "clip_id": "cam02_c1202__clip202",
+      "folder": "cam02_c1202",
+      "bytes": 4141751,
+      "mtime_ns": 1796328202885228820
+    },
+    {
+      "relative_path": "cam02_c1202/clip203.mp4",
+      "clip_id": "cam02_c1202__clip203",
+      "folder": "cam02_c1202",
+      "bytes": 4367345,
+      "mtime_ns": 1796328202886832772
+    },
+    {
+      "relative_path": "cam02_c1202/clip204.mp4",
+      "clip_id": "cam02_c1202__clip204",
+      "folder": "cam02_c1202",
+      "bytes": 3729700,
+      "mtime_ns": 1796328262783965985
+    },
+    {
+      "relative_path": "cam02_c1202/clip205.mp4",
+      "clip_id": "cam02_c1202__clip205",
+      "folder": "cam02_c1202",
+      "bytes": 4882909,
+      "mtime_ns": 1796328202890422549
+    },
+    {
+      "relative_path": "cam02_c1202/clip206.mp4",
+      "clip_id": "cam02_c1202__clip206",
+      "folder": "cam02_c1202",
+      "bytes": 4627897,
+      "mtime_ns": 1796328202897806811
+    },
+    {
+      "relative_path": "cam02_c1202/clip207.mp4",
+      "clip_id": "cam02_c1202__clip207",
+      "folder": "cam02_c1202",
+      "bytes": 4612332,
+      "mtime_ns": 1796328202900057927
+    },
+    {
+      "relative_path": "cam02_c1202/clip208.mp4",
+      "clip_id": "cam02_c1202__clip208",
+      "folder": "cam02_c1202",
+      "bytes": 5213003,
+      "mtime_ns": 1796328202906548734
+    },
+    {
+      "relative_path": "cam02_c1202/clip209.mp4",
+      "clip_id": "cam02_c1202__clip209",
+      "folder": "cam02_c1202",
+      "bytes": 4077539,
+      "mtime_ns": 1796328202908859516
+    },
+    {
+      "relative_path": "cam02_c1202/clip210.mp4",
+      "clip_id": "cam02_c1202__clip210",
+      "folder": "cam02_c1202",
+      "bytes": 4208717,
+      "mtime_ns": 1796328202910601801
+    },
+    {
+      "relative_path": "cam02_c1202/clip211.mp4",
+      "clip_id": "cam02_c1202__clip211",
+      "folder": "cam02_c1202",
+      "bytes": 4245115,
+      "mtime_ns": 1796328202912017545
+    },
+    {
+      "relative_path": "cam02_c1202/clip212.mp4",
+      "clip_id": "cam02_c1202__clip212",
+      "folder": "cam02_c1202",
+      "bytes": 5131606,
+      "mtime_ns": 1796328202916936567
+    },
+    {
+      "relative_path": "cam02_c1202/clip213.mp4",
+      "clip_id": "cam02_c1202__clip213",
+      "folder": "cam02_c1202",
+      "bytes": 4399650,
+      "mtime_ns": 1796328202919931971
+    },
+    {
+      "relative_path": "cam02_c1202/clip214.mp4",
+      "clip_id": "cam02_c1202__clip214",
+      "folder": "cam02_c1202",
+      "bytes": 4474126,
+      "mtime_ns": 1796328202934720661
+    },
+    {
+      "relative_path": "cam02_c1202/clip215.mp4",
+      "clip_id": "cam02_c1202__clip215",
+      "folder": "cam02_c1202",
+      "bytes": 4665006,
+      "mtime_ns": 1796328202939091561
+    },
+    {
+      "relative_path": "cam02_c1202/clip216.mp4",
+      "clip_id": "cam02_c1202__clip216",
+      "folder": "cam02_c1202",
+      "bytes": 4233333,
+      "mtime_ns": 1796328202939067852
+    },
+    {
+      "relative_path": "cam02_c1202/clip217.mp4",
+      "clip_id": "cam02_c1202__clip217",
+      "folder": "cam02_c1202",
+      "bytes": 4696709,
+      "mtime_ns": 1796328202937967690
+    },
+    {
+      "relative_path": "cam02_c1202/clip218.mp4",
+      "clip_id": "cam02_c1202__clip218",
+      "folder": "cam02_c1202",
+      "bytes": 4185264,
+      "mtime_ns": 1796328202944569247
+    },
+    {
+      "relative_path": "cam02_c1202/clip219.mp4",
+      "clip_id": "cam02_c1202__clip219",
+      "folder": "cam02_c1202",
+      "bytes": 4332216,
+      "mtime_ns": 1796328202963804544
+    },
+    {
+      "relative_path": "cam02_c1202/clip220.mp4",
+      "clip_id": "cam02_c1202__clip220",
+      "folder": "cam02_c1202",
+      "bytes": 4004081,
+      "mtime_ns": 1796328202974320043
+    },
+    {
+      "relative_path": "cam02_c1202/clip221.mp4",
+      "clip_id": "cam02_c1202__clip221",
+      "folder": "cam02_c1202",
+      "bytes": 4487430,
+      "mtime_ns": 1796328202973040257
+    },
+    {
+      "relative_path": "cam02_c1202/clip222.mp4",
+      "clip_id": "cam02_c1202__clip222",
+      "folder": "cam02_c1202",
+      "bytes": 4112112,
+      "mtime_ns": 1796328202974759833
+    },
+    {
+      "relative_path": "cam02_c1202/clip223.mp4",
+      "clip_id": "cam02_c1202__clip223",
+      "folder": "cam02_c1202",
+      "bytes": 4089261,
+      "mtime_ns": 1796328202977635321
+    },
+    {
+      "relative_path": "cam02_c1202/clip224.mp4",
+      "clip_id": "cam02_c1202__clip224",
+      "folder": "cam02_c1202",
+      "bytes": 4569276,
+      "mtime_ns": 1796328202984988667
+    },
+    {
+      "relative_path": "cam02_c1202/clip225.mp4",
+      "clip_id": "cam02_c1202__clip225",
+      "folder": "cam02_c1202",
+      "bytes": 4490485,
+      "mtime_ns": 1796328202993536132
+    },
+    {
+      "relative_path": "cam02_c1202/clip226.mp4",
+      "clip_id": "cam02_c1202__clip226",
+      "folder": "cam02_c1202",
+      "bytes": 4780864,
+      "mtime_ns": 1796328203003037260
+    },
+    {
+      "relative_path": "cam02_c1202/clip227.mp4",
+      "clip_id": "cam02_c1202__clip227",
+      "folder": "cam02_c1202",
+      "bytes": 4612953,
+      "mtime_ns": 1796328203003578758
+    },
+    {
+      "relative_path": "cam02_c1202/clip228.mp4",
+      "clip_id": "cam02_c1202__clip228",
+      "folder": "cam02_c1202",
+      "bytes": 4500394,
+      "mtime_ns": 1796328203004437838
+    },
+    {
+      "relative_path": "cam02_c1202/clip229.mp4",
+      "clip_id": "cam02_c1202__clip229",
+      "folder": "cam02_c1202",
+      "bytes": 4296150,
+      "mtime_ns": 1796328203005740416
+    },
+    {
+      "relative_path": "cam02_c1202/clip230.mp4",
+      "clip_id": "cam02_c1202__clip230",
+      "folder": "cam02_c1202",
+      "bytes": 3736662,
+      "mtime_ns": 1796328262785383896
+    },
+    {
+      "relative_path": "cam02_c1202/clip231.mp4",
+      "clip_id": "cam02_c1202__clip231",
+      "folder": "cam02_c1202",
+      "bytes": 3660907,
+      "mtime_ns": 1796328262786419350
+    },
+    {
+      "relative_path": "cam02_c1202/clip232.mp4",
+      "clip_id": "cam02_c1202__clip232",
+      "folder": "cam02_c1202",
+      "bytes": 4224064,
+      "mtime_ns": 1796328203034815132
+    },
+    {
+      "relative_path": "cam02_c1202/clip233.mp4",
+      "clip_id": "cam02_c1202__clip233",
+      "folder": "cam02_c1202",
+      "bytes": 3947731,
+      "mtime_ns": 1796328203035006464
+    },
+    {
+      "relative_path": "cam02_c1202/clip234.mp4",
+      "clip_id": "cam02_c1202__clip234",
+      "folder": "cam02_c1202",
+      "bytes": 4074997,
+      "mtime_ns": 1796328203034646508
+    },
+    {
+      "relative_path": "cam02_c1202/clip235.mp4",
+      "clip_id": "cam02_c1202__clip235",
+      "folder": "cam02_c1202",
+      "bytes": 3641151,
+      "mtime_ns": 1796328262795870812
+    },
+    {
+      "relative_path": "cam02_c1202/clip236.mp4",
+      "clip_id": "cam02_c1202__clip236",
+      "folder": "cam02_c1202",
+      "bytes": 3907704,
+      "mtime_ns": 1796328203043824095
+    },
+    {
+      "relative_path": "cam02_c1202/clip237.mp4",
+      "clip_id": "cam02_c1202__clip237",
+      "folder": "cam02_c1202",
+      "bytes": 4036197,
+      "mtime_ns": 1796328203059962030
+    },
+    {
+      "relative_path": "cam02_c1202/clip238.mp4",
+      "clip_id": "cam02_c1202__clip238",
+      "folder": "cam02_c1202",
+      "bytes": 3808919,
+      "mtime_ns": 1796328262799963629
+    },
+    {
+      "relative_path": "cam02_c1202/clip239.mp4",
+      "clip_id": "cam02_c1202__clip239",
+      "folder": "cam02_c1202",
+      "bytes": 3610088,
+      "mtime_ns": 1796328262804531319
+    },
+    {
+      "relative_path": "cam02_c1202/clip240.mp4",
+      "clip_id": "cam02_c1202__clip240",
+      "folder": "cam02_c1202",
+      "bytes": 3895122,
+      "mtime_ns": 1796328203078223373
+    },
+    {
+      "relative_path": "cam02_c1202/clip241.mp4",
+      "clip_id": "cam02_c1202__clip241",
+      "folder": "cam02_c1202",
+      "bytes": 3687446,
+      "mtime_ns": 1796328203077011378
+    },
+    {
+      "relative_path": "cam02_c1202/clip242.mp4",
+      "clip_id": "cam02_c1202__clip242",
+      "folder": "cam02_c1202",
+      "bytes": 3747469,
+      "mtime_ns": 1796328203082525897
+    },
+    {
+      "relative_path": "cam02_c1202/clip243.mp4",
+      "clip_id": "cam02_c1202__clip243",
+      "folder": "cam02_c1202",
+      "bytes": 3973140,
+      "mtime_ns": 1796328203095370512
+    },
+    {
+      "relative_path": "cam02_c1202/clip244.mp4",
+      "clip_id": "cam02_c1202__clip244",
+      "folder": "cam02_c1202",
+      "bytes": 3977037,
+      "mtime_ns": 1796328203096889673
+    },
+    {
+      "relative_path": "cam02_c1202/clip245.mp4",
+      "clip_id": "cam02_c1202__clip245",
+      "folder": "cam02_c1202",
+      "bytes": 3961388,
+      "mtime_ns": 1796328203108709875
+    },
+    {
+      "relative_path": "cam02_c1202/clip246.mp4",
+      "clip_id": "cam02_c1202__clip246",
+      "folder": "cam02_c1202",
+      "bytes": 3861359,
+      "mtime_ns": 1796328203114804017
+    },
+    {
+      "relative_path": "cam02_c1202/clip247.mp4",
+      "clip_id": "cam02_c1202__clip247",
+      "folder": "cam02_c1202",
+      "bytes": 4165254,
+      "mtime_ns": 1796328203109488330
+    },
+    {
+      "relative_path": "cam02_c1202/clip248.mp4",
+      "clip_id": "cam02_c1202__clip248",
+      "folder": "cam02_c1202",
+      "bytes": 3660746,
+      "mtime_ns": 1796328262806635477
+    },
+    {
+      "relative_path": "cam02_c1202/clip249.mp4",
+      "clip_id": "cam02_c1202__clip249",
+      "folder": "cam02_c1202",
+      "bytes": 3518055,
+      "mtime_ns": 1796328262808732385
+    },
+    {
+      "relative_path": "cam02_c1202/clip250.mp4",
+      "clip_id": "cam02_c1202__clip250",
+      "folder": "cam02_c1202",
+      "bytes": 4250935,
+      "mtime_ns": 1796328203124158313
+    },
+    {
+      "relative_path": "cam02_c1202/clip251.mp4",
+      "clip_id": "cam02_c1202__clip251",
+      "folder": "cam02_c1202",
+      "bytes": 4350849,
+      "mtime_ns": 1796328203131370492
+    },
+    {
+      "relative_path": "cam02_c1202/clip252.mp4",
+      "clip_id": "cam02_c1202__clip252",
+      "folder": "cam02_c1202",
+      "bytes": 3437535,
+      "mtime_ns": 1796328262809730089
+    },
+    {
+      "relative_path": "cam02_c1202/clip253.mp4",
+      "clip_id": "cam02_c1202__clip253",
+      "folder": "cam02_c1202",
+      "bytes": 3837861,
+      "mtime_ns": 1796328203139921249
+    },
+    {
+      "relative_path": "cam02_c1202/clip254.mp4",
+      "clip_id": "cam02_c1202__clip254",
+      "folder": "cam02_c1202",
+      "bytes": 3950634,
+      "mtime_ns": 1796328203140684912
+    },
+    {
+      "relative_path": "cam02_c1202/clip255.mp4",
+      "clip_id": "cam02_c1202__clip255",
+      "folder": "cam02_c1202",
+      "bytes": 3676367,
+      "mtime_ns": 1796328262815312900
+    },
+    {
+      "relative_path": "cam02_c1202/clip256.mp4",
+      "clip_id": "cam02_c1202__clip256",
+      "folder": "cam02_c1202",
+      "bytes": 3396328,
+      "mtime_ns": 1796328262820334505
+    },
+    {
+      "relative_path": "cam02_c1202/clip257.mp4",
+      "clip_id": "cam02_c1202__clip257",
+      "folder": "cam02_c1202",
+      "bytes": 3190321,
+      "mtime_ns": 1796328262822531454
+    },
+    {
+      "relative_path": "cam02_c1202/clip258.mp4",
+      "clip_id": "cam02_c1202__clip258",
+      "folder": "cam02_c1202",
+      "bytes": 3421426,
+      "mtime_ns": 1796328262826804353
+    },
+    {
+      "relative_path": "cam02_c1202/clip259.mp4",
+      "clip_id": "cam02_c1202__clip259",
+      "folder": "cam02_c1202",
+      "bytes": 4147070,
+      "mtime_ns": 1796328203170133252
+    },
+    {
+      "relative_path": "cam02_c1202/clip260.mp4",
+      "clip_id": "cam02_c1202__clip260",
+      "folder": "cam02_c1202",
+      "bytes": 3418720,
+      "mtime_ns": 1796328262827458559
+    },
+    {
+      "relative_path": "cam02_c1202/clip261.mp4",
+      "clip_id": "cam02_c1202__clip261",
+      "folder": "cam02_c1202",
+      "bytes": 3636976,
+      "mtime_ns": 1796328203181304248
+    },
+    {
+      "relative_path": "cam02_c1202/clip262.mp4",
+      "clip_id": "cam02_c1202__clip262",
+      "folder": "cam02_c1202",
+      "bytes": 3181189,
+      "mtime_ns": 1796328203180893833
+    },
+    {
+      "relative_path": "cam02_c1202/clip263.mp4",
+      "clip_id": "cam02_c1202__clip263",
+      "folder": "cam02_c1202",
+      "bytes": 3339863,
+      "mtime_ns": 1796328203181492539
+    },
+    {
+      "relative_path": "cam02_c1202/clip264.mp4",
+      "clip_id": "cam02_c1202__clip264",
+      "folder": "cam02_c1202",
+      "bytes": 3444717,
+      "mtime_ns": 1796328160471771778
+    },
+    {
+      "relative_path": "cam02_c1202/clip265.mp4",
+      "clip_id": "cam02_c1202__clip265",
+      "folder": "cam02_c1202",
+      "bytes": 3911785,
+      "mtime_ns": 1796328160472683941
+    },
+    {
+      "relative_path": "cam02_c1202/clip266.mp4",
+      "clip_id": "cam02_c1202__clip266",
+      "folder": "cam02_c1202",
+      "bytes": 4233704,
+      "mtime_ns": 1796328160477507963
+    },
+    {
+      "relative_path": "cam02_c1202/clip267.mp4",
+      "clip_id": "cam02_c1202__clip267",
+      "folder": "cam02_c1202",
+      "bytes": 3908141,
+      "mtime_ns": 1796328160477785212
+    },
+    {
+      "relative_path": "cam02_c1202/clip268.mp4",
+      "clip_id": "cam02_c1202__clip268",
+      "folder": "cam02_c1202",
+      "bytes": 3509487,
+      "mtime_ns": 1796328160480517409
+    },
+    {
+      "relative_path": "cam02_c1202/clip269.mp4",
+      "clip_id": "cam02_c1202__clip269",
+      "folder": "cam02_c1202",
+      "bytes": 3824789,
+      "mtime_ns": 1796328160481554614
+    },
+    {
+      "relative_path": "cam02_c1202/clip270.mp4",
+      "clip_id": "cam02_c1202__clip270",
+      "folder": "cam02_c1202",
+      "bytes": 3660868,
+      "mtime_ns": 1796328287581335264
+    },
+    {
+      "relative_path": "cam02_c1202/clip271.mp4",
+      "clip_id": "cam02_c1202__clip271",
+      "folder": "cam02_c1202",
+      "bytes": 3931628,
+      "mtime_ns": 1796328287582679342
+    },
+    {
+      "relative_path": "cam02_c1202/clip272.mp4",
+      "clip_id": "cam02_c1202__clip272",
+      "folder": "cam02_c1202",
+      "bytes": 3574834,
+      "mtime_ns": 1796328287585146248
+    },
+    {
+      "relative_path": "cam02_c1202/clip273.mp4",
+      "clip_id": "cam02_c1202__clip273",
+      "folder": "cam02_c1202",
+      "bytes": 3311378,
+      "mtime_ns": 1796328287589050691
+    },
+    {
+      "relative_path": "cam02_c1202/clip274.mp4",
+      "clip_id": "cam02_c1202__clip274",
+      "folder": "cam02_c1202",
+      "bytes": 4222688,
+      "mtime_ns": 1796328287593475631
+    },
+    {
+      "relative_path": "cam02_c1202/clip275.mp4",
+      "clip_id": "cam02_c1202__clip275",
+      "folder": "cam02_c1202",
+      "bytes": 3897788,
+      "mtime_ns": 1796328287589819396
+    },
+    {
+      "relative_path": "cam02_c1202/clip276.mp4",
+      "clip_id": "cam02_c1202__clip276",
+      "folder": "cam02_c1202",
+      "bytes": 4486223,
+      "mtime_ns": 1796328287603640965
+    },
+    {
+      "relative_path": "cam02_c1202/clip277.mp4",
+      "clip_id": "cam02_c1202__clip277",
+      "folder": "cam02_c1202",
+      "bytes": 4038435,
+      "mtime_ns": 1796328287605357542
+    },
+    {
+      "relative_path": "cam02_c1202/clip278.mp4",
+      "clip_id": "cam02_c1202__clip278",
+      "folder": "cam02_c1202",
+      "bytes": 4525033,
+      "mtime_ns": 1796328287612354055
+    },
+    {
+      "relative_path": "cam02_c1202/clip279.mp4",
+      "clip_id": "cam02_c1202__clip279",
+      "folder": "cam02_c1202",
+      "bytes": 3356527,
+      "mtime_ns": 1796328287613161593
+    },
+    {
+      "relative_path": "cam02_c1202/clip280.mp4",
+      "clip_id": "cam02_c1202__clip280",
+      "folder": "cam02_c1202",
+      "bytes": 3049777,
+      "mtime_ns": 1796328287614192464
+    },
+    {
+      "relative_path": "cam02_c1202/clip281.mp4",
+      "clip_id": "cam02_c1202__clip281",
+      "folder": "cam02_c1202",
+      "bytes": 3269684,
+      "mtime_ns": 1796327994057119541
+    },
+    {
+      "relative_path": "cam02_c1202/clip282.mp4",
+      "clip_id": "cam02_c1202__clip282",
+      "folder": "cam02_c1202",
+      "bytes": 3079133,
+      "mtime_ns": 1796327984073716142
+    },
+    {
+      "relative_path": "cam02_c1202/clip283.mp4",
+      "clip_id": "cam02_c1202__clip283",
+      "folder": "cam02_c1202",
+      "bytes": 3376509,
+      "mtime_ns": 1796327916873054359
+    },
+    {
+      "relative_path": "cam02_c1202/clip284.mp4",
+      "clip_id": "cam02_c1202__clip284",
+      "folder": "cam02_c1202",
+      "bytes": 3728546,
+      "mtime_ns": 1796327930305393814
+    },
+    {
+      "relative_path": "cam02_c1202/clip285.mp4",
+      "clip_id": "cam02_c1202__clip285",
+      "folder": "cam02_c1202",
+      "bytes": 3504864,
+      "mtime_ns": 1796327922586853512
+    },
+    {
+      "relative_path": "cam02_c1202/clip286.mp4",
+      "clip_id": "cam02_c1202__clip286",
+      "folder": "cam02_c1202",
+      "bytes": 3682235,
+      "mtime_ns": 1796327946901418149
+    },
+    {
+      "relative_path": "cam02_c1202/clip287.mp4",
+      "clip_id": "cam02_c1202__clip287",
+      "folder": "cam02_c1202",
+      "bytes": 4234710,
+      "mtime_ns": 1796327957388728755
+    },
+    {
+      "relative_path": "cam02_c1202/clip288.mp4",
+      "clip_id": "cam02_c1202__clip288",
+      "folder": "cam02_c1202",
+      "bytes": 3349541,
+      "mtime_ns": 1796327969981031357
+    },
+    {
+      "relative_path": "cam02_c1202/clip289.mp4",
+      "clip_id": "cam02_c1202__clip289",
+      "folder": "cam02_c1202",
+      "bytes": 3655054,
+      "mtime_ns": 1796327742588701847
+    },
+    {
+      "relative_path": "cam02_c1202/clip290.mp4",
+      "clip_id": "cam02_c1202__clip290",
+      "folder": "cam02_c1202",
+      "bytes": 4597731,
+      "mtime_ns": 1796327726657216399
+    },
+    {
+      "relative_path": "cam02_c1202/clip291.mp4",
+      "clip_id": "cam02_c1202__clip291",
+      "folder": "cam02_c1202",
+      "bytes": 4349718,
+      "mtime_ns": 1796327714641007457
+    },
+    {
+      "relative_path": "cam02_c1202/clip292.mp4",
+      "clip_id": "cam02_c1202__clip292",
+      "folder": "cam02_c1202",
+      "bytes": 3344335,
+      "mtime_ns": 1796327705944239160
+    },
+    {
+      "relative_path": "cam02b_1123/clip001.mp4",
+      "clip_id": "cam02b_1123__clip001",
+      "folder": "cam02b_1123",
+      "bytes": 3037331,
+      "mtime_ns": 1795530065289231779
+    },
+    {
+      "relative_path": "cam02b_1123/clip002.mp4",
+      "clip_id": "cam02b_1123__clip002",
+      "folder": "cam02b_1123",
+      "bytes": 1849271,
+      "mtime_ns": 1795530101620115561
+    },
+    {
+      "relative_path": "cam02b_1123/clip003.mp4",
+      "clip_id": "cam02b_1123__clip003",
+      "folder": "cam02b_1123",
+      "bytes": 1926162,
+      "mtime_ns": 1795530105454000522
+    },
+    {
+      "relative_path": "cam02b_1123/clip004.mp4",
+      "clip_id": "cam02b_1123__clip004",
+      "folder": "cam02b_1123",
+      "bytes": 1912272,
+      "mtime_ns": 1795530108929650284
+    },
+    {
+      "relative_path": "cam02b_1123/clip005.mp4",
+      "clip_id": "cam02b_1123__clip005",
+      "folder": "cam02b_1123",
+      "bytes": 1745011,
+      "mtime_ns": 1795530113270134116
+    },
+    {
+      "relative_path": "cam02b_1123/clip006.mp4",
+      "clip_id": "cam02b_1123__clip006",
+      "folder": "cam02b_1123",
+      "bytes": 1833076,
+      "mtime_ns": 1795530125945754941
+    },
+    {
+      "relative_path": "cam02b_1123/clip007.mp4",
+      "clip_id": "cam02b_1123__clip007",
+      "folder": "cam02b_1123",
+      "bytes": 2235116,
+      "mtime_ns": 1795530131899515009
+    },
+    {
+      "relative_path": "cam02b_1123/clip008.mp4",
+      "clip_id": "cam02b_1123__clip008",
+      "folder": "cam02b_1123",
+      "bytes": 1672842,
+      "mtime_ns": 1795530135197391956
+    },
+    {
+      "relative_path": "cam02b_1123/clip009.mp4",
+      "clip_id": "cam02b_1123__clip009",
+      "folder": "cam02b_1123",
+      "bytes": 1944550,
+      "mtime_ns": 1795530138597661298
+    },
+    {
+      "relative_path": "cam02b_1123/clip010.mp4",
+      "clip_id": "cam02b_1123__clip010",
+      "folder": "cam02b_1123",
+      "bytes": 2246744,
+      "mtime_ns": 1795530141414312366
+    },
+    {
+      "relative_path": "cam02b_1123/clip011.mp4",
+      "clip_id": "cam02b_1123__clip011",
+      "folder": "cam02b_1123",
+      "bytes": 2609695,
+      "mtime_ns": 1795530144512696214
+    },
+    {
+      "relative_path": "cam02b_1123/clip012.mp4",
+      "clip_id": "cam02b_1123__clip012",
+      "folder": "cam02b_1123",
+      "bytes": 2895776,
+      "mtime_ns": 1795530149031131063
+    },
+    {
+      "relative_path": "cam02b_1123/clip013.mp4",
+      "clip_id": "cam02b_1123__clip013",
+      "folder": "cam02b_1123",
+      "bytes": 2431368,
+      "mtime_ns": 1795530152411645926
+    },
+    {
+      "relative_path": "cam02b_1123/clip014.mp4",
+      "clip_id": "cam02b_1123__clip014",
+      "folder": "cam02b_1123",
+      "bytes": 2327500,
+      "mtime_ns": 1795530155737651478
+    },
+    {
+      "relative_path": "cam02b_1123/clip015.mp4",
+      "clip_id": "cam02b_1123__clip015",
+      "folder": "cam02b_1123",
+      "bytes": 1910954,
+      "mtime_ns": 1795530158963218775
+    },
+    {
+      "relative_path": "cam02b_1123/clip016.mp4",
+      "clip_id": "cam02b_1123__clip016",
+      "folder": "cam02b_1123",
+      "bytes": 2299803,
+      "mtime_ns": 1795530162112563224
+    },
+    {
+      "relative_path": "cam02b_1123/clip017.mp4",
+      "clip_id": "cam02b_1123__clip017",
+      "folder": "cam02b_1123",
+      "bytes": 2252292,
+      "mtime_ns": 1795530165978997844
+    },
+    {
+      "relative_path": "cam02b_1123/clip018.mp4",
+      "clip_id": "cam02b_1123__clip018",
+      "folder": "cam02b_1123",
+      "bytes": 2165025,
+      "mtime_ns": 1795530178306560822
+    },
+    {
+      "relative_path": "cam02b_1123/clip019.mp4",
+      "clip_id": "cam02b_1123__clip019",
+      "folder": "cam02b_1123",
+      "bytes": 2457159,
+      "mtime_ns": 1795530181510517496
+    },
+    {
+      "relative_path": "cam02b_1123/clip020.mp4",
+      "clip_id": "cam02b_1123__clip020",
+      "folder": "cam02b_1123",
+      "bytes": 2427418,
+      "mtime_ns": 1795530187422348273
+    },
+    {
+      "relative_path": "cam02b_1123/clip021.mp4",
+      "clip_id": "cam02b_1123__clip021",
+      "folder": "cam02b_1123",
+      "bytes": 2594009,
+      "mtime_ns": 1795530191199666245
+    },
+    {
+      "relative_path": "cam02b_1123/clip022.mp4",
+      "clip_id": "cam02b_1123__clip022",
+      "folder": "cam02b_1123",
+      "bytes": 2473420,
+      "mtime_ns": 1795530194701718712
+    },
+    {
+      "relative_path": "cam02b_1123/clip023.mp4",
+      "clip_id": "cam02b_1123__clip023",
+      "folder": "cam02b_1123",
+      "bytes": 2446123,
+      "mtime_ns": 1795530204591458231
+    },
+    {
+      "relative_path": "cam02b_1123/clip024.mp4",
+      "clip_id": "cam02b_1123__clip024",
+      "folder": "cam02b_1123",
+      "bytes": 2038709,
+      "mtime_ns": 1795530208270219299
+    },
+    {
+      "relative_path": "cam02b_1123/clip025.mp4",
+      "clip_id": "cam02b_1123__clip025",
+      "folder": "cam02b_1123",
+      "bytes": 2083528,
+      "mtime_ns": 1795530213973714243
+    },
+    {
+      "relative_path": "cam02b_1123/clip026.mp4",
+      "clip_id": "cam02b_1123__clip026",
+      "folder": "cam02b_1123",
+      "bytes": 1893401,
+      "mtime_ns": 1795530217662302177
+    },
+    {
+      "relative_path": "cam02b_1123/clip027.mp4",
+      "clip_id": "cam02b_1123__clip027",
+      "folder": "cam02b_1123",
+      "bytes": 2612632,
+      "mtime_ns": 1795530220906360622
+    },
+    {
+      "relative_path": "cam02b_1123/clip028.mp4",
+      "clip_id": "cam02b_1123__clip028",
+      "folder": "cam02b_1123",
+      "bytes": 2326428,
+      "mtime_ns": 1795530225216174022
+    },
+    {
+      "relative_path": "cam02b_1123/clip029.mp4",
+      "clip_id": "cam02b_1123__clip029",
+      "folder": "cam02b_1123",
+      "bytes": 2706145,
+      "mtime_ns": 1795530228771322600
+    },
+    {
+      "relative_path": "cam02b_1123/clip030.mp4",
+      "clip_id": "cam02b_1123__clip030",
+      "folder": "cam02b_1123",
+      "bytes": 2561240,
+      "mtime_ns": 1795530233956916566
+    },
+    {
+      "relative_path": "cam02b_1123/clip031.mp4",
+      "clip_id": "cam02b_1123__clip031",
+      "folder": "cam02b_1123",
+      "bytes": 2538128,
+      "mtime_ns": 1795530237319947454
+    },
+    {
+      "relative_path": "cam02b_1123/clip032.mp4",
+      "clip_id": "cam02b_1123__clip032",
+      "folder": "cam02b_1123",
+      "bytes": 2786159,
+      "mtime_ns": 1795530241217853480
+    },
+    {
+      "relative_path": "cam02b_1123/clip033.mp4",
+      "clip_id": "cam02b_1123__clip033",
+      "folder": "cam02b_1123",
+      "bytes": 2569831,
+      "mtime_ns": 1795530244238198335
+    },
+    {
+      "relative_path": "cam02b_1123/clip034.mp4",
+      "clip_id": "cam02b_1123__clip034",
+      "folder": "cam02b_1123",
+      "bytes": 2286356,
+      "mtime_ns": 1795530247207537756
+    },
+    {
+      "relative_path": "cam02b_1123/clip035.mp4",
+      "clip_id": "cam02b_1123__clip035",
+      "folder": "cam02b_1123",
+      "bytes": 2437322,
+      "mtime_ns": 1795530250122763185
+    },
+    {
+      "relative_path": "cam02b_1123/clip036.mp4",
+      "clip_id": "cam02b_1123__clip036",
+      "folder": "cam02b_1123",
+      "bytes": 2189778,
+      "mtime_ns": 1795530254535034895
+    },
+    {
+      "relative_path": "cam02b_1123/clip037.mp4",
+      "clip_id": "cam02b_1123__clip037",
+      "folder": "cam02b_1123",
+      "bytes": 2450850,
+      "mtime_ns": 1795530258434941476
+    },
+    {
+      "relative_path": "cam02b_1123/clip038.mp4",
+      "clip_id": "cam02b_1123__clip038",
+      "folder": "cam02b_1123",
+      "bytes": 2544519,
+      "mtime_ns": 1795530261742541044
+    },
+    {
+      "relative_path": "cam02b_1123/clip039.mp4",
+      "clip_id": "cam02b_1123__clip039",
+      "folder": "cam02b_1123",
+      "bytes": 2608004,
+      "mtime_ns": 1795530265616132707
+    },
+    {
+      "relative_path": "cam02b_1123/clip040.mp4",
+      "clip_id": "cam02b_1123__clip040",
+      "folder": "cam02b_1123",
+      "bytes": 2168749,
+      "mtime_ns": 1795530268806218947
+    },
+    {
+      "relative_path": "cam02b_1123/clip041.mp4",
+      "clip_id": "cam02b_1123__clip041",
+      "folder": "cam02b_1123",
+      "bytes": 2381974,
+      "mtime_ns": 1795530271806192260
+    },
+    {
+      "relative_path": "cam02b_1123/clip042.mp4",
+      "clip_id": "cam02b_1123__clip042",
+      "folder": "cam02b_1123",
+      "bytes": 2261990,
+      "mtime_ns": 1795530275609074176
+    },
+    {
+      "relative_path": "cam02b_1123/clip043.mp4",
+      "clip_id": "cam02b_1123__clip043",
+      "folder": "cam02b_1123",
+      "bytes": 2029056,
+      "mtime_ns": 1795530279283086659
+    },
+    {
+      "relative_path": "cam02b_1123/clip044.mp4",
+      "clip_id": "cam02b_1123__clip044",
+      "folder": "cam02b_1123",
+      "bytes": 1887749,
+      "mtime_ns": 1795530282515123689
+    },
+    {
+      "relative_path": "cam02b_1123/clip045.mp4",
+      "clip_id": "cam02b_1123__clip045",
+      "folder": "cam02b_1123",
+      "bytes": 2278526,
+      "mtime_ns": 1795530286342623039
+    },
+    {
+      "relative_path": "cam02b_1123/clip046.mp4",
+      "clip_id": "cam02b_1123__clip046",
+      "folder": "cam02b_1123",
+      "bytes": 2405962,
+      "mtime_ns": 1795530291739055918
+    },
+    {
+      "relative_path": "cam02b_1123/clip047.mp4",
+      "clip_id": "cam02b_1123__clip047",
+      "folder": "cam02b_1123",
+      "bytes": 2447144,
+      "mtime_ns": 1795530295876182620
+    },
+    {
+      "relative_path": "cam02b_1123/clip048.mp4",
+      "clip_id": "cam02b_1123__clip048",
+      "folder": "cam02b_1123",
+      "bytes": 2416733,
+      "mtime_ns": 1795530318449436438
+    },
+    {
+      "relative_path": "cam02b_1123/clip049.mp4",
+      "clip_id": "cam02b_1123__clip049",
+      "folder": "cam02b_1123",
+      "bytes": 2386560,
+      "mtime_ns": 1795530321249659411
+    },
+    {
+      "relative_path": "cam02b_1123/clip050.mp4",
+      "clip_id": "cam02b_1123__clip050",
+      "folder": "cam02b_1123",
+      "bytes": 2379999,
+      "mtime_ns": 1795530325285588050
+    },
+    {
+      "relative_path": "cam02b_1123/clip051.mp4",
+      "clip_id": "cam02b_1123__clip051",
+      "folder": "cam02b_1123",
+      "bytes": 2433028,
+      "mtime_ns": 1795530332676655269
+    },
+    {
+      "relative_path": "cam02b_1123/clip052.mp4",
+      "clip_id": "cam02b_1123__clip052",
+      "folder": "cam02b_1123",
+      "bytes": 2039057,
+      "mtime_ns": 1795530336663578697
+    },
+    {
+      "relative_path": "cam02b_1123/clip053.mp4",
+      "clip_id": "cam02b_1123__clip053",
+      "folder": "cam02b_1123",
+      "bytes": 2267930,
+      "mtime_ns": 1795530346561006739
+    },
+    {
+      "relative_path": "cam02b_1123/clip054.mp4",
+      "clip_id": "cam02b_1123__clip054",
+      "folder": "cam02b_1123",
+      "bytes": 2411574,
+      "mtime_ns": 1795530435482867227
+    },
+    {
+      "relative_path": "cam02b_1123/clip055.mp4",
+      "clip_id": "cam02b_1123__clip055",
+      "folder": "cam02b_1123",
+      "bytes": 1956471,
+      "mtime_ns": 1795530360965354990
+    },
+    {
+      "relative_path": "cam02b_1123/clip056.mp4",
+      "clip_id": "cam02b_1123__clip056",
+      "folder": "cam02b_1123",
+      "bytes": 2273676,
+      "mtime_ns": 1795530405413854958
+    },
+    {
+      "relative_path": "cam02b_1123/clip057.mp4",
+      "clip_id": "cam02b_1123__clip057",
+      "folder": "cam02b_1123",
+      "bytes": 2462363,
+      "mtime_ns": 1795530410901599868
+    },
+    {
+      "relative_path": "cam02b_1123/clip058.mp4",
+      "clip_id": "cam02b_1123__clip058",
+      "folder": "cam02b_1123",
+      "bytes": 2037007,
+      "mtime_ns": 1795530451898199665
+    },
+    {
+      "relative_path": "cam02b_1123/clip059.mp4",
+      "clip_id": "cam02b_1123__clip059",
+      "folder": "cam02b_1123",
+      "bytes": 2117480,
+      "mtime_ns": 1795530463312881660
+    },
+    {
+      "relative_path": "cam02b_1123/clip060.mp4",
+      "clip_id": "cam02b_1123__clip060",
+      "folder": "cam02b_1123",
+      "bytes": 2043987,
+      "mtime_ns": 1795530474568298822
+    },
+    {
+      "relative_path": "cam02b_1123/clip061.mp4",
+      "clip_id": "cam02b_1123__clip061",
+      "folder": "cam02b_1123",
+      "bytes": 2089863,
+      "mtime_ns": 1795530484167969851
+    },
+    {
+      "relative_path": "cam02b_1123/clip062.mp4",
+      "clip_id": "cam02b_1123__clip062",
+      "folder": "cam02b_1123",
+      "bytes": 2128867,
+      "mtime_ns": 1795530494451878861
+    },
+    {
+      "relative_path": "cam02b_1123/clip063.mp4",
+      "clip_id": "cam02b_1123__clip063",
+      "folder": "cam02b_1123",
+      "bytes": 1922429,
+      "mtime_ns": 1795530502346117570
+    },
+    {
+      "relative_path": "cam02b_1123/clip064.mp4",
+      "clip_id": "cam02b_1123__clip064",
+      "folder": "cam02b_1123",
+      "bytes": 2317902,
+      "mtime_ns": 1795530511744653766
+    },
+    {
+      "relative_path": "cam02b_1123/clip065.mp4",
+      "clip_id": "cam02b_1123__clip065",
+      "folder": "cam02b_1123",
+      "bytes": 2068786,
+      "mtime_ns": 1795530528503060099
+    },
+    {
+      "relative_path": "cam02b_1123/clip066.mp4",
+      "clip_id": "cam02b_1123__clip066",
+      "folder": "cam02b_1123",
+      "bytes": 3013468,
+      "mtime_ns": 1795530535547448548
+    },
+    {
+      "relative_path": "cam02b_1123/clip067.mp4",
+      "clip_id": "cam02b_1123__clip067",
+      "folder": "cam02b_1123",
+      "bytes": 2478994,
+      "mtime_ns": 1795530545950920898
+    },
+    {
+      "relative_path": "cam02b_1123/clip068.mp4",
+      "clip_id": "cam02b_1123__clip068",
+      "folder": "cam02b_1123",
+      "bytes": 2258494,
+      "mtime_ns": 1795530551537271543
+    },
+    {
+      "relative_path": "cam02b_1123/clip069.mp4",
+      "clip_id": "cam02b_1123__clip069",
+      "folder": "cam02b_1123",
+      "bytes": 2317736,
+      "mtime_ns": 1795530557827980136
+    },
+    {
+      "relative_path": "cam02b_1123/clip070.mp4",
+      "clip_id": "cam02b_1123__clip070",
+      "folder": "cam02b_1123",
+      "bytes": 2063470,
+      "mtime_ns": 1795530562583924678
+    },
+    {
+      "relative_path": "cam02b_1123/clip071.mp4",
+      "clip_id": "cam02b_1123__clip071",
+      "folder": "cam02b_1123",
+      "bytes": 2183846,
+      "mtime_ns": 1795530571829357243
+    },
+    {
+      "relative_path": "cam02b_1123/clip072.mp4",
+      "clip_id": "cam02b_1123__clip072",
+      "folder": "cam02b_1123",
+      "bytes": 2244220,
+      "mtime_ns": 1795530578143754303
+    },
+    {
+      "relative_path": "cam02b_1123/clip073.mp4",
+      "clip_id": "cam02b_1123__clip073",
+      "folder": "cam02b_1123",
+      "bytes": 2217733,
+      "mtime_ns": 1795530586640574335
+    },
+    {
+      "relative_path": "cam02b_1123/clip074.mp4",
+      "clip_id": "cam02b_1123__clip074",
+      "folder": "cam02b_1123",
+      "bytes": 2339708,
+      "mtime_ns": 1795530608674122684
+    },
+    {
+      "relative_path": "cam02b_1123/clip075.mp4",
+      "clip_id": "cam02b_1123__clip075",
+      "folder": "cam02b_1123",
+      "bytes": 2219972,
+      "mtime_ns": 1795530620858828925
+    },
+    {
+      "relative_path": "cam02b_1123/clip076.mp4",
+      "clip_id": "cam02b_1123__clip076",
+      "folder": "cam02b_1123",
+      "bytes": 2342469,
+      "mtime_ns": 1795530628126269820
+    },
+    {
+      "relative_path": "cam02b_1123/clip077.mp4",
+      "clip_id": "cam02b_1123__clip077",
+      "folder": "cam02b_1123",
+      "bytes": 2314051,
+      "mtime_ns": 1795530633456685497
+    },
+    {
+      "relative_path": "cam02b_1123/clip078.mp4",
+      "clip_id": "cam02b_1123__clip078",
+      "folder": "cam02b_1123",
+      "bytes": 2027551,
+      "mtime_ns": 1795530657697223005
+    },
+    {
+      "relative_path": "cam02b_1123/clip079.mp4",
+      "clip_id": "cam02b_1123__clip079",
+      "folder": "cam02b_1123",
+      "bytes": 2193374,
+      "mtime_ns": 1795530668341833546
+    },
+    {
+      "relative_path": "cam02b_1123/clip080.mp4",
+      "clip_id": "cam02b_1123__clip080",
+      "folder": "cam02b_1123",
+      "bytes": 2466653,
+      "mtime_ns": 1795530688128367713
+    },
+    {
+      "relative_path": "cam02b_1123/clip081.mp4",
+      "clip_id": "cam02b_1123__clip081",
+      "folder": "cam02b_1123",
+      "bytes": 2346448,
+      "mtime_ns": 1795530695352707817
+    },
+    {
+      "relative_path": "cam02b_1123/clip082.mp4",
+      "clip_id": "cam02b_1123__clip082",
+      "folder": "cam02b_1123",
+      "bytes": 2521345,
+      "mtime_ns": 1795530699663038616
+    },
+    {
+      "relative_path": "cam02b_1123/clip083.mp4",
+      "clip_id": "cam02b_1123__clip083",
+      "folder": "cam02b_1123",
+      "bytes": 2422228,
+      "mtime_ns": 1795530709979767859
+    },
+    {
+      "relative_path": "cam02b_1123/clip084.mp4",
+      "clip_id": "cam02b_1123__clip084",
+      "folder": "cam02b_1123",
+      "bytes": 2494622,
+      "mtime_ns": 1795530714840106811
+    },
+    {
+      "relative_path": "cam02b_1123/clip085.mp4",
+      "clip_id": "cam02b_1123__clip085",
+      "folder": "cam02b_1123",
+      "bytes": 2479562,
+      "mtime_ns": 1795530723401799710
+    },
+    {
+      "relative_path": "cam02b_1123/clip086.mp4",
+      "clip_id": "cam02b_1123__clip086",
+      "folder": "cam02b_1123",
+      "bytes": 2066806,
+      "mtime_ns": 1795530729211226634
+    },
+    {
+      "relative_path": "cam02b_1123/clip087.mp4",
+      "clip_id": "cam02b_1123__clip087",
+      "folder": "cam02b_1123",
+      "bytes": 2108432,
+      "mtime_ns": 1795530962120752611
+    },
+    {
+      "relative_path": "cam02b_1123/clip088.mp4",
+      "clip_id": "cam02b_1123__clip088",
+      "folder": "cam02b_1123",
+      "bytes": 2533235,
+      "mtime_ns": 1795530748961478939
+    },
+    {
+      "relative_path": "cam02b_1123/clip089.mp4",
+      "clip_id": "cam02b_1123__clip089",
+      "folder": "cam02b_1123",
+      "bytes": 2870067,
+      "mtime_ns": 1795530767719841551
+    },
+    {
+      "relative_path": "cam02b_1123/clip090.mp4",
+      "clip_id": "cam02b_1123__clip090",
+      "folder": "cam02b_1123",
+      "bytes": 3001987,
+      "mtime_ns": 1795530777812819164
+    },
+    {
+      "relative_path": "cam02b_1123/clip091.mp4",
+      "clip_id": "cam02b_1123__clip091",
+      "folder": "cam02b_1123",
+      "bytes": 2371260,
+      "mtime_ns": 1795530807699188539
+    },
+    {
+      "relative_path": "cam02b_1123/clip092.mp4",
+      "clip_id": "cam02b_1123__clip092",
+      "folder": "cam02b_1123",
+      "bytes": 2165988,
+      "mtime_ns": 1795530817306151856
+    },
+    {
+      "relative_path": "cam02b_1123/clip093.mp4",
+      "clip_id": "cam02b_1123__clip093",
+      "folder": "cam02b_1123",
+      "bytes": 2335361,
+      "mtime_ns": 1795530824465671799
+    },
+    {
+      "relative_path": "cam02b_1123/clip094.mp4",
+      "clip_id": "cam02b_1123__clip094",
+      "folder": "cam02b_1123",
+      "bytes": 2668830,
+      "mtime_ns": 1795530838523052707
+    },
+    {
+      "relative_path": "cam02b_1123/clip095.mp4",
+      "clip_id": "cam02b_1123__clip095",
+      "folder": "cam02b_1123",
+      "bytes": 2772858,
+      "mtime_ns": 1795530852700171115
+    },
+    {
+      "relative_path": "cam02b_1123/clip096.mp4",
+      "clip_id": "cam02b_1123__clip096",
+      "folder": "cam02b_1123",
+      "bytes": 2637681,
+      "mtime_ns": 1795530866469028979
+    },
+    {
+      "relative_path": "cam02b_1123/clip097.mp4",
+      "clip_id": "cam02b_1123__clip097",
+      "folder": "cam02b_1123",
+      "bytes": 2052912,
+      "mtime_ns": 1795530877311910538
+    }
+  ],
+  "excluded_testing": [
+    "testing/clip001.mp4",
+    "testing/clip002.mp4",
+    "testing/clip003.mp4",
+    "testing/clip004.mp4",
+    "testing/clip005.mp4",
+    "testing/clip006.mp4",
+    "testing/clip007.mp4",
+    "testing/clip008.mp4",
+    "testing/clip009.mp4",
+    "testing/clip010.mp4",
+    "testing/clip011.mp4",
+    "testing/clip012.mp4",
+    "testing/clip013.mp4",
+    "testing/clip014.mp4",
+    "testing/clip015.mp4",
+    "testing/clip016.mp4",
+    "testing/clip113.mp4",
+    "testing/clip114.mp4",
+    "testing/clip115.mp4",
+    "testing/clip116.mp4",
+    "testing/clip117.mp4",
+    "testing/clip118.mp4",
+    "testing/clip119.mp4"
+  ]
+}

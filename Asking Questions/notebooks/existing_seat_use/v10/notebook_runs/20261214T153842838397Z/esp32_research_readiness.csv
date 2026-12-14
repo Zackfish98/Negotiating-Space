@@ -1,0 +1,5 @@
+question_component,computed_evidence,interpretation_limit,needed
+Existing-seat use,All-video furniture candidate boxes and sitting-hip image associations,No utilization/vacancy rate,"Verified physical seat polygons, visibility and independent sitting/support labels"
+Nearby standing,All-video upright candidates and image trajectories,No metric seat-proximity or standing-duration result,"Camera calibration, seat buffer, stable tracking and stationary rule"
+Solo / simultaneous use,Frames with 2+ detected people in the whole view,Scene co-presence only; not shared-bench use or a social group,Verified per-seat membership and interaction annotations
+Pedestrian relationship,Clip-local image trajectories; detected scene furniture,No obstruction/conflict count,"Corridor geometry, trajectory validation and event review"
