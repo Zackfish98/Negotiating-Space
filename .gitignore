@@ -53,3 +53,6 @@ Test/pose3d_test/vendor/
 Test/pose3d_test/checkpoint/
 # 4.2's 3D pose lifter: MotionBERT code (Apache-2.0, commit 705d3a9) and its lite checkpoint (64 MB)
 models/motionbert/
+
+# camera_depth_distance: per-person positions (detections.parquet) stay local
+Asking Questions/camera_depth_distance/results/
