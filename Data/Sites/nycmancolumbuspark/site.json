@@ -1,6 +1,6 @@
 {
   "site": "nycmancolumbuspark",
-  "description": "Columbus Park, Manhattan (NYC). Own footage, GoPro HERO5 Black.",
+  "description": "Columbus Park, Manhattan (NYC). Own footage: GoPro HERO5 Black (cam01a/b/c); Rachel's ESP32-CAM (cam02a/b/c).",
   "crs": "local",
   "dataset_root": "AffordanceVideos/raw_video/nycmancolumbuspark",
   "cameras": {
@@ -19,15 +19,15 @@
       "lens_profile": "gopro_hero5black_2p7k169_wide_48fps.json"
     },
     "cam02a": {
-      "notes": "ESP32-CAM (Hosyond, OV2640 stock lens), 1280x1024, ~9.8 fps. Footage folder cam02_a1127 (2026-11-27). Calibration fits the camera about 7 m east of the GoPro spot (x 4.7, y -3.6, 1.6 m high); same spot as cam02b/cam02c within ~0.4 m. The view drifts within the day (up to ~90 px and ~2 deg; step near clip136): the reference frame is all clips aligned to clip137. Lens profile assumed (no checkerboard yet).",
+      "notes": "ESP32-CAM (Hosyond, OV2640 stock lens), 1280x1024, ~9.8 fps. Footage folder cam02_a1127 (2026-11-27). Calibration v3 fits the camera at (-2.90, -3.59), 1.57 m high, just below the GoPro; same spot as cam02b/cam02c within ~0.4 m. The view drifts within the day (up to ~90 px and ~2 deg; step near clip136): the reference frame is all clips aligned to clip137. Lens profile assumed (no checkerboard yet). CORRECTED 2026-12-14: the ESP32 picture is mirrored left-to-right (the camera is built that way); the v1 calibration was fitted on the mirrored picture with A/B swapped and put the camera about 7 m east, a mirror image of the real spot. v3 (pick points flipped, A<->B swapped) puts it just below the GoPro, as mounted (about 30 in below). Detections are flipped in 1.1_import_esp32_detections.py.",
       "lens_profile": "esp32cam_ov2640_stock_sxga.json"
     },
     "cam02b": {
-      "notes": "ESP32-CAM (Hosyond, OV2640 stock lens), 640x480, ~18.9 fps. Footage folder cam02b_1123 (2026-11-23, same day as cam01a). Calibration fits the camera about 7 m east of the GoPro spot (x 4.4, y -3.7, 1.7 m high). The view sags ~37 px over clip001-030, then stays within ~4 px: the reference frame is clips 033-097. Lens profile assumed (no checkerboard yet).",
+      "notes": "ESP32-CAM (Hosyond, OV2640 stock lens), 640x480, ~18.9 fps. Footage folder cam02b_1123 (2026-11-23, same day as cam01a). Calibration v3 fits the camera at (-2.69, -3.65), 1.69 m high, just below the GoPro. The view sags ~37 px over clip001-030, then stays within ~4 px: the reference frame is clips 033-097. Lens profile assumed (no checkerboard yet). CORRECTED 2026-12-14: the ESP32 picture is mirrored left-to-right (the camera is built that way); the v1 calibration was fitted on the mirrored picture with A/B swapped and put the camera about 7 m east, a mirror image of the real spot. v3 (pick points flipped, A<->B swapped) puts it just below the GoPro, as mounted (about 30 in below). Detections are flipped in 1.1_import_esp32_detections.py.",
       "lens_profile": "esp32cam_ov2640_stock_vga.json"
     },
     "cam02c": {
-      "notes": "ESP32-CAM (Hosyond, OV2640 stock lens), 1280x1024, ~9.8 fps. Footage folder cam02_c1202 (2026-12-02, same day as cam01c). Calibration fits the camera about 7 m east of the GoPro spot (x 4.3, y -3.6, 1.8 m high). The view shifts ~18 px over the first clips: the reference frame is clips 186-256. Lens profile assumed (no checkerboard yet).",
+      "notes": "ESP32-CAM (Hosyond, OV2640 stock lens), 1280x1024, ~9.8 fps. Footage folder cam02_c1202 (2026-12-02, same day as cam01c). Calibration v3 fits the camera at (-2.51, -3.57), 1.78 m high, just below the GoPro. The view shifts ~18 px over the first clips: the reference frame is clips 186-256. Lens profile assumed (no checkerboard yet). CORRECTED 2026-12-14: the ESP32 picture is mirrored left-to-right (the camera is built that way); the v1 calibration was fitted on the mirrored picture with A/B swapped and put the camera about 7 m east, a mirror image of the real spot. v3 (pick points flipped, A<->B swapped) puts it just below the GoPro, as mounted (about 30 in below). Detections are flipped in 1.1_import_esp32_detections.py.",
       "lens_profile": "esp32cam_ov2640_stock_sxga.json"
     }
   }

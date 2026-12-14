@@ -1,0 +1,8 @@
+1.2 ESP32 clock sync: nycmancolumbuspark cam02c to cam01c, 2026-12-02
+Anchors: 3 in 3 clips; video speed 1.000 real s per video s (assumed)
+Spacing: cycle (one clip every 32.24 s outside the anchors); no matching search (MATCH = False)
+Clips while cam01c was not recording: 23
+Clips: 135; extrapolated 101, interpolated 31, anchor 3
+First clip 13:35:33, last ends 14:47:42; pause between clips median 21.5 s
+
+Confirm check_sheet.csv by eye, then run 7.0.
