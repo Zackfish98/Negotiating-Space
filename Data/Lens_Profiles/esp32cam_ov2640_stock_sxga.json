@@ -1,0 +1,40 @@
+{
+ "name": "esp32cam_ov2640_stock_sxga",
+ "device": "Hosyond ESP32-CAM, OV2640, stock lens (sold as ~66-68 deg)",
+ "mode": "stock lens, assumed rectilinear",
+ "resolution": [
+  1280,
+  1024
+ ],
+ "model": "opencv_fisheye",
+ "K": [
+  [
+   1182.6738,
+   0,
+   639.5
+  ],
+  [
+   0,
+   1182.6738,
+   511.5
+  ],
+  [
+   0,
+   0,
+   1
+  ]
+ ],
+ "D": [
+  0.3333333333333333,
+  0.13333333333333333,
+  0.05396825396825397,
+  0.021869488536155203
+ ],
+ "undistort_balance": 0.0,
+ "source": {
+  "method": "no checkerboard: focal from the seller's field of view; distortion set to an ideal rectilinear lens (fisheye model with tan-series D)",
+  "created": "2026-12-14"
+ },
+ "status": "assumed profile, not a calibration of this camera: provisional until a checkerboard calibration of this ESP32-CAM",
+ "scaled_from": "UXGA focal 1386 px x 0.8533 (SXGA 5:4 = 1500x1200 window of the sensor scaled to 1280x1024). 3.0 fits a focal correction."
+}

@@ -1,0 +1,7 @@
+folder,behavior,all_episodes,evaluated,below_min_duration,cannot_evaluate,strict_episodes,distinct_clip_tracks,median_duration_s,at_bench_left1_set,recorded_min
+cam02_a1127,sitting,45,42,3,0,30,30,10.0,19,7.3
+cam02_a1127,standing,56,51,5,0,17,17,10.0,6,7.3
+cam02_c1202,sitting,478,373,73,32,295,295,10.0,80,24.3
+cam02_c1202,standing,768,702,54,12,495,495,10.0,357,24.3
+cam02b_1123,sitting,177,154,21,2,123,118,15.0,68,31.5
+cam02b_1123,standing,148,136,12,0,53,52,17.5,34,31.5

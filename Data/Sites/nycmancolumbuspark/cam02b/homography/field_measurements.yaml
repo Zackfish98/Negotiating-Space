@@ -1,0 +1,46 @@
+camera_position_id: cam02b
+# ESP32 (cam02b_1123). Copied from cam01c on 2026-12-14: same tape measurements as cam01a. A, B = rear (backrest-side) feet of the front bench of the centre chess-table set (bench-left1). Pavers J-U are rows of paver edges, not tape.
+date_measured: 2026-11-25   # day the tape measurements were taken
+units: m
+
+points:                # optional notes per point
+  A: "bench corner, left-front bench-left1 left-foot"
+  B: "bench corner, left-front bench-left1 right-foot"
+  C: "bench corner, right-front bench-right1 left-foot"
+  D: "bench corner, right-front bench-right1 right-foot"
+  E: "bench corner, right-back bench-right1 left-foot"
+  F: "bench corner, right-front bench-right2 left-foot"
+  G: "bench corner, right-front bench-right2 right-foot"
+  H: "bench corner, left-left bench-left2 right-foot"
+  I: "bench corner, left-left bench-left2 left-foot"
+
+measurements:           # from point -> to point = metres
+        #benches
+  - {from: A, to: B, m: 1.75} 
+#  - {from: C, to: D, m: 1.75}   # not visible from this ESP32 view (letter not picked)
+#  - {from: F, to: G, m: 1.75}   # not visible from this ESP32 view (letter not picked)
+#  - {from: H, to: I, m: 1.75}   # not visible from this ESP32 view (letter not picked)
+        #pavers: NOT tape. Vertical edges of the hexagonal pavers along one row; each step is one paver
+        #width = side 0.12 m x sqrt(3) = 0.2078 m (paving_hexagon below).
+  - {from: J, to: K, m: 1.039}   # 5 paver widths
+  - {from: L, to: M, m: 0.831}   # 4 paver widths
+  - {from: N, to: O, m: 0.624}   # 3 paver widths
+  - {from: P, to: Q, m: 1.039}   # 5 paver widths
+  - {from: R, to: S, m: 0.831}   # 4 paver widths
+        #between benches
+#  - {from: B, to: C, m: 5.12}   # not visible from this ESP32 view (letter not picked)
+#  - {from: B, to: E, m: 5.27}   # not visible from this ESP32 view (letter not picked)
+#  - {from: B, to: F, m: 8.39}   # not visible from this ESP32 view (letter not picked)
+        #bench-left1 to bench-left2: NOT tape. Ground distances from cam01a's calibration (v8, held-out 7 cm),
+        #same letters as cam01a. Accurate to about 10-20 cm.
+#  - {from: A, to: H, m: 7.944}   # not visible from this ESP32 view (letter not picked)
+#  - {from: A, to: I, m: 9.685}   # not visible from this ESP32 view (letter not picked)
+#  - {from: B, to: H, m: 8.042}   # not visible from this ESP32 view (letter not picked)
+#  - {from: B, to: I, m: 9.736}   # not visible from this ESP32 view (letter not picked)
+
+
+paving_hexagon:         # reference size of the hexagonal pavers (check units)
+  side: 12              # as reported: 12 cm
+  units: cm
+
+notes: "Values from the field sketch, 2026-11-25. Tape values measured for cam01a; reused for ESP32 cam02b (cam02b_1123)."
