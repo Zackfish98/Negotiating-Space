@@ -1,0 +1,153 @@
+{
+ "camera_position_id": "cam02a",
+ "clip_id": null,
+ "time_s": null,
+ "reference_frame": "reference_frame.png",
+ "frame_size": [
+  1280,
+  1024
+ ],
+ "undistorted": true,
+ "lens_profile": "esp32cam_ov2640_stock_sxga",
+ "new_K": [
+  [
+   1182.6724270398697,
+   0.0,
+   639.4999810269023
+  ],
+  [
+   0.0,
+   1182.6724270398697,
+   511.4999956557697
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "points": [
+  {
+   "name": "A",
+   "pixel": [
+    634.2,
+    565.3
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "B",
+   "pixel": [
+    902.5,
+    672.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "J",
+   "pixel": [
+    167.5,
+    861.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "K",
+   "pixel": [
+    501.0,
+    865.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "L",
+   "pixel": [
+    343.5,
+    773.5
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "M",
+   "pixel": [
+    623.5,
+    779.5
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "N",
+   "pixel": [
+    437.5,
+    809.5
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "O",
+   "pixel": [
+    731.5,
+    813.5
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "P",
+   "pixel": [
+    291.5,
+    953.5
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "Q",
+   "pixel": [
+    573.5,
+    953.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "R",
+   "pixel": [
+    423.0,
+    1001.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "S",
+   "pixel": [
+    717.0,
+    1009.0
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "T",
+   "pixel": [
+    661.5,
+    887.5
+   ],
+   "use": "fit"
+  },
+  {
+   "name": "U",
+   "pixel": [
+    903.0,
+    887.0
+   ],
+   "use": "fit"
+  }
+ ],
+ "skipped": [
+  "C",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+  "I"
+ ],
+ "picked_by": "Claude, 2026-12-14, on a median-of-clips reference frame (people removed); not the 2.0 window"
+}

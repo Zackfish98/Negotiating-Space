@@ -1,0 +1,335 @@
+{
+ "camera_position_id": "cam02c",
+ "site": "nycmancolumbuspark",
+ "version": 1,
+ "date": "2026-12-14",
+ "method": "yamlMeasure (camera model fitted to homography/field_measurements.yaml)",
+ "status": "provisional",
+ "status_reasons": [
+  "lens profile is a published one from another camera of the same model",
+  "camera height not measured (fitted from the tape measurements and the lens)"
+ ],
+ "H": [
+  [
+   -0.0056214313822898826,
+   -0.01980937404490946,
+   14.248506706403958
+  ],
+  [
+   -0.005365242242172231,
+   0.016737223081559033,
+   -8.286150100231353
+  ],
+  [
+   0.00016744272566729268,
+   -0.004353653357593391,
+   1.0
+  ]
+ ],
+ "H_maps": "pixels at fitted_image_size, undistorted with lens.new_K -> ground meters in crs. Use homography_utils.apply_homography.",
+ "fitted_image_size": [
+  1280,
+  1024
+ ],
+ "lens": {
+  "name": "esp32cam_ov2640_stock_sxga",
+  "mode": "stock lens, assumed rectilinear",
+  "model": "opencv_fisheye",
+  "calib_size": [
+   1280,
+   1024
+  ],
+  "K": [
+   [
+    1182.6738,
+    0.0,
+    639.5
+   ],
+   [
+    0.0,
+    1182.6738,
+    511.5
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "D": [
+   0.3333333333333333,
+   0.13333333333333333,
+   0.05396825396825397,
+   0.021869488536155203
+  ],
+  "new_K": [
+   [
+    1182.6724270398697,
+    0.0,
+    639.4999810269023
+   ],
+   [
+    0.0,
+    1182.6724270398697,
+    511.4999956557697
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "balance": 0.0,
+  "profile_file": "Data/Lens_Profiles/esp32cam_ov2640_stock_sxga.json",
+  "status": "assumed profile, not a calibration of this camera: provisional until a checkerboard calibration of this ESP32-CAM",
+  "focal_scale_fitted": 0.9712117398759164
+ },
+ "camera_xyz_m": [
+  4.257284123676279,
+  -3.5663641208974965,
+  1.7770549869652978
+ ],
+ "camera_tilt_deg": 12.613030455166342,
+ "camera_roll_deg": 2.2025261441706565,
+ "crs": "local",
+ "crs_note": "origin = A, +x toward B, right-handed, z up, meters. Georeference later.",
+ "points": {
+  "A": {
+   "ground_xy_m": [
+    0.0,
+    0.0
+   ],
+   "pixel": [
+    371.0,
+    614.0
+   ],
+   "note": "bench corner, left-front bench-left1 left-foot"
+  },
+  "B": {
+   "ground_xy_m": [
+    1.749839467513255,
+    0.0
+   ],
+   "pixel": [
+    658.0,
+    706.0
+   ],
+   "note": "bench corner, left-front bench-left1 right-foot"
+  },
+  "J": {
+   "ground_xy_m": [
+    1.3664345296494798,
+    -2.050493210073519
+   ],
+   "pixel": [
+    123.0,
+    877.5
+   ],
+   "note": null
+  },
+  "K": {
+   "ground_xy_m": [
+    1.804024589640905,
+    -1.6060415453099963
+   ],
+   "pixel": [
+    349.0,
+    868.0
+   ],
+   "note": null
+  },
+  "L": {
+   "ground_xy_m": [
+    1.5792286802916227,
+    -2.0795965201525615
+   ],
+   "pixel": [
+    155.0,
+    909.0
+   ],
+   "note": null
+  },
+  "M": {
+   "ground_xy_m": [
+    2.0222004077935054,
+    -1.642998710546134
+   ],
+   "pixel": [
+    389.5,
+    900.0
+   ],
+   "note": null
+  },
+  "N": {
+   "ground_xy_m": [
+    1.3830443112165902,
+    -1.54826202477859
+   ],
+   "pixel": [
+    277.0,
+    815.5
+   ],
+   "note": null
+  },
+  "O": {
+   "ground_xy_m": [
+    1.781240854417708,
+    -1.0588232297127935
+   ],
+   "pixel": [
+    477.0,
+    800.0
+   ],
+   "note": null
+  },
+  "P": {
+   "ground_xy_m": [
+    2.1142579770016736,
+    -1.9780200327392767
+   ],
+   "pixel": [
+    311.0,
+    969.0
+   ],
+   "note": null
+  },
+  "Q": {
+   "ground_xy_m": [
+    2.4311785519691163,
+    -1.7055860628749522
+   ],
+   "pixel": [
+    479.0,
+    968.0
+   ],
+   "note": null
+  },
+  "R": {
+   "ground_xy_m": [
+    2.0178182450210906,
+    -1.2366510462672404
+   ],
+   "pixel": [
+    491.0,
+    844.0
+   ],
+   "note": null
+  },
+  "S": {
+   "ground_xy_m": [
+    2.3318544865389415,
+    -0.9769966563948502
+   ],
+   "pixel": [
+    624.0,
+    845.5
+   ],
+   "note": null
+  }
+ },
+ "measurement_residuals_m": [
+  {
+   "a": "A",
+   "b": "B",
+   "measured_m": 1.75,
+   "residual_m": -0.00016053248674530174
+  },
+  {
+   "a": "J",
+   "b": "K",
+   "measured_m": 0.624,
+   "residual_m": -0.000283443450178944
+  },
+  {
+   "a": "L",
+   "b": "M",
+   "measured_m": 0.624,
+   "residual_m": -0.0020340855648658396
+  },
+  {
+   "a": "N",
+   "b": "O",
+   "measured_m": 0.624,
+   "residual_m": 0.006960237362686805
+  },
+  {
+   "a": "P",
+   "b": "Q",
+   "measured_m": 0.416,
+   "residual_m": 0.0019221443926252246
+  },
+  {
+   "a": "R",
+   "b": "S",
+   "measured_m": 0.416,
+   "residual_m": -0.008520965979031625
+  }
+ ],
+ "held_out": {
+  "method": "refit without each measurement, predict it",
+  "rows": [
+   {
+    "a": "A",
+    "b": "B",
+    "measured_m": 1.75,
+    "predicted_m": 1.6313498253002434,
+    "miss_m": -0.11865017469975658
+   },
+   {
+    "a": "J",
+    "b": "K",
+    "measured_m": 0.624,
+    "predicted_m": 0.6234421937399725,
+    "miss_m": -0.0005578062600275491
+   },
+   {
+    "a": "L",
+    "b": "M",
+    "measured_m": 0.624,
+    "predicted_m": 0.6205754788303751,
+    "miss_m": -0.0034245211696248834
+   },
+   {
+    "a": "N",
+    "b": "O",
+    "measured_m": 0.624,
+    "predicted_m": 0.6399927771443986,
+    "miss_m": 0.015992777144398618
+   },
+   {
+    "a": "P",
+    "b": "Q",
+    "measured_m": 0.416,
+    "predicted_m": 0.4182605318283768,
+    "miss_m": 0.0022605318283768217
+   },
+   {
+    "a": "R",
+    "b": "S",
+    "measured_m": 0.416,
+    "predicted_m": 0.4010014973190026,
+    "miss_m": -0.014998502680997394
+   }
+  ],
+  "rms_m": 0.04928782212162399
+ },
+ "sensitivity": {
+  "noise": "tape \u00b11 cm, picks \u00b12 px, 100 runs",
+  "camera_height_range95_m": 0.10396796925919549,
+  "ground_move_95pct_m": {
+   "median": 0.15377489035776662,
+   "max": 2.6075925131097453
+  }
+ },
+ "spare_measurements": 2,
+ "fixed_by_tape_alone": [
+  "A",
+  "B"
+ ],
+ "inputs": {
+  "field_measurements": "Data/Sites/nycmancolumbuspark/cam02c/homography/field_measurements.yaml",
+  "homo_pick_points": "Data/Sites/nycmancolumbuspark/cam02c/homography/homo_pick_points.json",
+  "reference_frame": "Data/Sites/nycmancolumbuspark/cam02c/homography/reference_frame.png"
+ },
+ "notes": "Built by 3.0_build_homography.py (.yamlMeasure route). Report: homography/build_report.txt"
+}

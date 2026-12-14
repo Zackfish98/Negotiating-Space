@@ -1,0 +1,21 @@
+{
+ "social_participation": {
+  "solitary_activity": "alone, doing their own thing (resting, phone, eating), not watching anyone in particular",
+  "solitary_observation": "alone, watching other people or an activity without joining in",
+  "shared_observation": "watching the same activity together with others nearby (e.g. a cluster of spectators around a game)",
+  "parallel_activity": "next to others doing a similar thing, but not interacting with them",
+  "associative_interaction": "interacting loosely: talking, gesturing, sharing, commenting, without one joint task",
+  "cooperative_interaction": "taking part in one joint, organized activity with others (e.g. playing a board game against someone)",
+  "unclear": "cannot tell from the image"},
+ "individual_activity": {
+  "resting": "sitting or standing still without a visible task", "observing": "looking at people or an activity",
+  "playing_board_game": "playing chess / xiangqi / cards at the table", "phone_use": "using a phone",
+  "eating_drinking": "eating or drinking", "reading": "reading", "exercising": "exercising or stretching",
+  "walking_through": "passing through, not staying", "other": "another activity", "unclear": "cannot tell"},
+ "human_human": {
+  "talking": "talking with someone", "greeting": "greeting someone", "assisting": "helping someone",
+  "watching_another_person": "watching a specific other person", "none": "no interaction with a person", "unclear": "cannot tell"},
+ "human_environment": {
+  "using_bench_seat": "sitting on a bench", "using_table": "using the table surface (playing, placing things, leaning on it)",
+  "leaning": "leaning on a bench, table, tree or railing", "none": "not using furniture", "unclear": "cannot tell"}
+}

@@ -2,3 +2,5 @@
 full_run/clips/
 logs/
 *_executed.ipynb
+vlm/samples/
+vlm/outputs/
