@@ -3,9 +3,21 @@
 HOW TO USE: set SITE, CAMERA and DATE in SETTINGS below, then press Run (play button).
 No Terminal input. No footage is touched. Run after 7.0 and 7.1, again every time the method changes.
 
-SKELETON. The grouping method is not chosen yet: find_groups() below is a placeholder that
-returns no groups, so every output file is written empty but valid. Fill in find_groups() (DBSCAN,
-zones from study_area_ground.geojson, or anything else); the loading and writing around it stay.
+METHOD (Gathering, draft v0, 2026-12): find_groups() below finds stationary conversational groups in four
+passes, every number in the GATHERING block of SETTINGS. Method, comparisons and open questions:
+Behaviors/Gathering/METHOD.md. The loading and writing around find_groups() are unchanged.
+  1. who: people placed on the ground (uncertainty_m <= MAX_UNCERTAINTY_M) who are stopped or slow
+     (in_stop, or speed < SLOW_SPEED_MS) and have a facing direction (smoothed over FACING_SMOOTH_FRAMES).
+  2. each frame: each person's gaze range is the segment GAZE_NEAR_M..GAZE_FAR_M in front of the body.
+     People whose gaze ranges all come within GAZE_LINK_M of each other form a candidate (complete
+     linkage); members must stay within GROUP_RADIUS_M of the candidate's centre (iterated).
+  3. pieces: a frame's group continues a piece seen within LINK_GAP_S that shares a person or whose
+     centre is within LINK_CENTRE_M.
+  4. groups: pieces that overlap in time or follow within MERGE_GAP_S, with centres within
+     MERGE_CENTRE_M, are one group (no shared-person condition: person_ids break too often).
+     Groups shorter than MIN_DURATION_S are dropped. Recordings are never joined to each other.
+  confidence (per row) = the group's detected share: the fraction of its lifetime's frames in which it
+  was actually found (the rest are gaps bridged by steps 3-4).
 
 Which behaviors: every Behaviors/<Name>/ whose config.json has type "multi_person_rule" (7.1 skips
 these; 7.3 handles builds_on). Version: rules.json "version" when there is one, else 0.
@@ -50,7 +62,10 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from scipy.cluster.hierarchy import fcluster, linkage
+from scipy.spatial.distance import squareform
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -68,6 +83,20 @@ BEHAVIORS = "all"  # "all" = every Behaviors/<Name>/ with type multi_person_rule
 SOURCE = "auto"  # "auto": 5.0 features + 7.0 day table if the features folder exists, else the handoff export;
 #                  or "features" / "handoff" to force one
 USE_EPISODES = True  # also load 7.1's sitting / standing episodes (passed to find_groups)
+
+# --- GATHERING: every number the method uses (see the docstring and Behaviors/Gathering/METHOD.md) ---
+MAX_UNCERTAINTY_M = 1.0     # use ground positions with uncertainty_m at most this (HANDOFF.md: ~1 m keeps 93.7%)
+SLOW_SPEED_MS = 0.3         # "stopped" = in_stop, or speed below this (m/s); people milling around count
+FACING_SMOOTH_FRAMES = 5    # rolling mean of facing_x/y per person (frames, ~0.5 s) before use
+GAZE_NEAR_M = 0.2           # gaze range starts this far in front of the body (m)
+GAZE_FAR_M = 2.5            # ... and ends this far (m)
+GAZE_LINK_M = 1.0           # two people look at a shared spot when their gaze ranges come this close (m)
+GROUP_RADIUS_M = 2.1        # members within this of the group centre (description.md: 2.1 m)
+LINK_GAP_S = 3.0            # frame-to-frame: continue a piece last seen at most this long ago (s)
+LINK_CENTRE_M = 1.0         # ... when it shares a person, or its centre is within this (m)
+MERGE_GAP_S = 180.0         # piece-to-piece: join pieces that overlap or follow within this (s)
+MERGE_CENTRE_M = 2.1        # ... when their centres are within this (m)
+MIN_DURATION_S = 10.0       # drop groups shorter than this (s)
 # ===========================================================================
 
 TODAY = datetime.date.today().isoformat()
@@ -80,8 +109,109 @@ EPISODE_BEHAVIORS = ["sitting", "standing"]
 
 
 # ---------------------------------------------------------------------------
-# PLACEHOLDER: the grouping method goes here (Gathering). Nothing is chosen yet.
+# Gathering method (draft v0): settings in the GATHERING block above.
 # ---------------------------------------------------------------------------
+def _seg_point(P, A, B):
+    """Distance from points P to segments A-B (arrays (..., 2))."""
+    AB = B - A
+    t = np.clip(((P - A) * AB).sum(-1) / np.maximum((AB ** 2).sum(-1), 1e-12), 0, 1)
+    return np.hypot(*np.moveaxis(A + AB * t[..., None] - P, -1, 0))
+
+
+def _gaze_distances(seg):
+    """Pairwise shortest distance between gaze segments seg[i] = (start, end); 0 where they cross."""
+    def cross(a, b):
+        return a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
+    a0, a1, b0, b1 = np.broadcast_arrays(seg[:, None, 0], seg[:, None, 1], seg[None, :, 0], seg[None, :, 1])
+    crosses = ((cross(a1 - a0, b0 - a0) * cross(a1 - a0, b1 - a0) < 0)
+               & (cross(b1 - b0, a0 - b0) * cross(b1 - b0, a1 - b0) < 0))
+    d = np.minimum.reduce([_seg_point(a0, b0, b1), _seg_point(a1, b0, b1), _seg_point(b0, a0, a1), _seg_point(b1, a0, a1)])
+    d = np.where(crosses, 0.0, d)
+    np.fill_diagonal(d, 0.0)
+    return (d + d.T) / 2
+
+
+def _frame_groups(f):
+    """Step 2 for one frame: list of (member person_ids, centre xy)."""
+    if len(f) < 2:
+        return []
+    p = f[["position_x", "position_y"]].to_numpy()
+    face = f[["fx", "fy"]].to_numpy()
+    ids = f["person_id"].to_numpy()
+    seg = np.stack([p + GAZE_NEAR_M * face, p + GAZE_FAR_M * face], 1)
+    lab = fcluster(linkage(squareform(_gaze_distances(seg), checks=False), "complete"), GAZE_LINK_M, "distance")
+    out = []
+    for L in np.unique(lab):
+        m = lab == L
+        while m.sum() >= 2:  # keep members within GROUP_RADIUS_M of the centre, recomputing the centre
+            centre = p[m].mean(0)
+            keep = m & (np.hypot(*(p - centre).T) <= GROUP_RADIUS_M)
+            if (keep == m).all():
+                break
+            m = keep
+        if m.sum() >= 2:
+            out.append((frozenset(ids[m]), p[m].mean(0)))
+    return out
+
+
+def _pieces(groups_by_time):
+    """Step 3: chain frame groups into pieces. groups_by_time: [(clock_s, members, centre), ...] sorted."""
+    pieces, active = [], []
+    for t, mem, cen in groups_by_time:
+        active = [k for k in active if t - pieces[k]["last_t"] <= LINK_GAP_S]
+        best, best_score = None, None
+        for k in active:
+            pc = pieces[k]
+            if pc["last_t"] == t:
+                continue
+            shared = len(mem & pc["last_mem"])
+            dist = float(np.hypot(*(cen - pc["last_c"])))
+            if shared > 0 or dist <= LINK_CENTRE_M:
+                score = (shared, -dist)
+                if best_score is None or score > best_score:
+                    best, best_score = k, score
+        if best is None:
+            pieces.append({"rows": []})
+            best = len(pieces) - 1
+            active.append(best)
+        pc = pieces[best]
+        pc["rows"].append((t, mem, cen))
+        pc["last_t"], pc["last_mem"], pc["last_c"] = t, mem, cen
+    return [pc["rows"] for pc in pieces]
+
+
+def _merge(pieces):
+    """Step 4: join pieces that overlap or follow within MERGE_GAP_S at nearly the same place."""
+    info = []
+    for rows in pieces:
+        c = np.array([r[2] for r in rows])
+        info.append({"t0": rows[0][0], "t1": rows[-1][0], "c": c.mean(0), "c0": c[:10].mean(0), "c1": c[-10:].mean(0)})
+    parent = list(range(len(info)))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    order = sorted(range(len(info)), key=lambda i: info[i]["t0"])
+    for ai, a in enumerate(order):
+        A = info[a]
+        for b in order[ai + 1:]:
+            B = info[b]
+            gap = B["t0"] - A["t1"]
+            if gap > MERGE_GAP_S:
+                continue
+            dist = np.hypot(*(B["c0"] - A["c1"])) if gap > 0 else np.hypot(*(B["c"] - A["c"]))
+            if dist <= MERGE_CENTRE_M:
+                parent[root(b)] = root(a)
+    merged = {}
+    for i, rows in enumerate(pieces):
+        merged.setdefault(root(i), []).extend(rows)
+    groups = [sorted(rows, key=lambda r: r[0]) for rows in merged.values()]
+    groups = [g for g in groups if g[-1][0] - g[0][0] >= MIN_DURATION_S]
+    return sorted(groups, key=lambda g: g[0][0])
+
+
 def find_groups(frames, episodes, behavior, fps):
     """Frame table in, group frames out.
 
@@ -99,8 +229,44 @@ def find_groups(frames, episodes, behavior, fps):
     One frame alone flickers: Gathering is "for a period of time", so a group must persist across
     frames before it counts (decide how long through the Describing Behavior skill).
     """
-    # TODO(Gathering): replace with the chosen method (DBSCAN per frame + linking over time, zones, ...).
-    return pd.DataFrame(columns=GROUP_FRAME_COLUMNS)
+    name = (behavior[2] or {}).get("behavior", behavior[0].lower())
+    # step 1: who can be in a group
+    d = frames[frames["position_x"].notna() & (frames["uncertainty_m"] <= MAX_UNCERTAINTY_M)].copy()
+    d = d.sort_values(["person_id", "clock_s"], kind="stable")
+    for k in ("facing_x", "facing_y"):
+        d[k + "_s"] = d.groupby("person_id")[k].transform(
+            lambda s: s.rolling(FACING_SMOOTH_FRAMES, center=True, min_periods=1).mean())
+    norm = np.hypot(d["facing_x_s"], d["facing_y_s"])
+    d["fx"], d["fy"] = d["facing_x_s"] / norm, d["facing_y_s"] / norm
+    stopped = d["in_stop"].fillna(False).astype(bool) | (d["speed"] < SLOW_SPEED_MS)
+    d = d[stopped & d["fx"].notna()]
+    # recordings (clip_id ..._<NN><cc>) are separate: people and groups are not joined across them
+    d["recording"] = d["clip_id"].str.extract(r"_(\d{2})[a-z]{2}$", expand=False).fillna("00")
+    groups = []
+    for _, rec in d.groupby("recording", sort=True):
+        by_time = [(t, mem, cen) for t, f in rec.groupby("clock_s", sort=True) for mem, cen in _frame_groups(f)]
+        groups += _merge(_pieces(by_time))
+    groups.sort(key=lambda g: g[0][0])
+    # output: one row per person per frame the group was actually found
+    day = str(frames["person_id"].iloc[0]).split("_")[0] if len(frames) else "day"
+    clock_of = dict(zip(frames["day_frame"], frames["clock"]))
+    rows = []
+    for n, g in enumerate(groups, 1):
+        gid = f"{name}_{day}_{CAMERA}_g{n:05d}"
+        times = sorted({r[0] for r in g})
+        span = times[-1] - times[0]
+        detected = min(1.0, len(times) / (span * fps + 1))
+        seen = {}
+        for t, mem, _ in g:
+            seen.setdefault(t, set()).update(mem)
+        for t in times:
+            frame = int(round(t * fps))
+            clock = clock_of.get(frame, da.clock(t))
+            for pid in sorted(seen[t]):
+                rows.append((frame, clock, gid, pid, round(detected, 3)))
+    out = pd.DataFrame(rows, columns=GROUP_FRAME_COLUMNS + ["confidence"])
+    # two clock_s values can round to the same day_frame: keep one row per frame, group and person
+    return out.drop_duplicates(["frame", "group_id", "person_id"]).reset_index(drop=True)
 # ---------------------------------------------------------------------------
 
 
