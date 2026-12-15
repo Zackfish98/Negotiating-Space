@@ -1,0 +1,9 @@
+,where,camera,behavior,behavior-min per recorded hour,median_s,p75_s,longest,censored_share,people per recorded hour,instances,people,note
+0,whole study area,cam01a,sitting,323.9,15.0,27.5,1142 s,0.01,,575.0,301,people: provisional (split sitters)
+1,whole study area,cam01a,standing,60.3,10.0,15.0,695 s,0.022,,135.0,99,
+2,whole study area,cam01a,traveling_through,,,,,,376.5,313.0,313,
+3,whole study area,cam01a,other movement,313.5,,,,,,,1283,person-minutes of movement not in any layer above
+4,whole study area,cam01c,sitting,253.5,12.5,23.1,858 s,0.014,,552.0,311,people: provisional (split sitters)
+5,whole study area,cam01c,standing,364.2,12.5,25.0,1408 s,0.035,,576.0,391,
+6,whole study area,cam01c,traveling_through,,,,,,433.2,462.0,462,
+7,whole study area,cam01c,other movement,659.4,,,,,,,2739,person-minutes of movement not in any layer above

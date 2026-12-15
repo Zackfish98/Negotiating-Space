@@ -1,0 +1,26 @@
+question: What does the pipeline keep of a person, and where does that happen?
+asked_by: Zach
+asked_on: 2026-12-14
+tables_set: n/a   # reads 4.0's detection outputs, not 8.0's tables (see exception)
+notebook: Asking Questions/notebooks/what_the_pipeline_keeps/what_the_pipeline_keeps.ipynb
+behaviors: n/a
+where: cam01c, around the first bench (calibration points A and B); people within 2 m of the A-B segment pick the window
+days: [2026-12-02]
+cameras: [cam01c]
+clip: nycmancolumbuspark_20261202_cam01c_01aa
+clock: a 6 s window, auto-picked inside the manifest's usable range (3-8 tracked people at the bench, at least one walking and one nearly still); START_S pins it
+time_unit: 4.0's processed frames (process_fps ~9.6), no interpolation
+count: n/a
+measure: n/a (show-and-tell): what 4.0 writes per person per frame, and which code reads camera pixels
+compare: camera footage (left) vs 4.0's numbers drawn alone (right), same instant, same pixel coordinates
+trust: n/a
+output: before/after GIF + MP4 (camera | keypoints + 3 colour summaries), kept-only GIF (no camera pixels), hue explainer PNG, table of where camera pixels are read, reading.md
+exception: >
+  Asking Questions normally reads only 8.0's tables and saves maps and numbers, never images of people. This question is
+  about the step before those tables, so it reads 4.0's <clip>_tracks.csv / _hue.csv.gz and the footage. Its
+  before_after GIF / MP4 and hue_explainer PNG contain camera pixels (heads blurred) and stay out of git; the
+  kept_only GIF has no camera pixels. Clear the notebook's outputs before committing (they show camera frames).
+needs:
+  - reads 4.0's detection outputs (Data/Sites/<site>/<camera>/detections/, git-ignored) and the footage drive, not 8.0's tables; teammates without them can't rerun it
+  - cam01c 01aa never has 3-8 tracked people in the whole frame (median 24): the window and crop focus on the A-B bench instead (asked 2026-12-14)
+  - the head blur follows 4.0's detections; a person the detector misses is not blurred (none seen near the bench in this window)

@@ -1,0 +1,4 @@
+,layer,cam01a total in overlap,cam01c total in overlap,cells used by both,cells only cam01a,cells only cam01c,correlation across cells
+0,sitting,322.6,202.1,31,23,19,0.43
+1,standing,56.2,343.4,25,18,55,0.19
+2,other movement,300.8,580.3,213,14,3,0.48

@@ -1,0 +1,9 @@
+,where,camera,behavior,behavior-min per recorded hour,median_s,p75_s,longest,censored_share,people per recorded hour,instances,people,note
+0,overlap only,cam01a,sitting,323.9,15.0,27.5,1142 s,0.01,,575.0,301,people: provisional (split sitters)
+1,overlap only,cam01a,standing,58.1,10.0,15.0,695 s,0.023,,131.0,95,
+2,overlap only,cam01a,traveling_through,,,,,,374.1,311.0,311,
+3,overlap only,cam01a,other movement,308.2,,,,,,,1236,person-minutes of movement not in any layer above
+4,overlap only,cam01c,sitting,203.0,12.5,22.5,858 s,0.014,,483.0,277,people: provisional (split sitters)
+5,overlap only,cam01c,standing,347.4,12.5,27.5,1408 s,0.036,,507.0,343,
+6,overlap only,cam01c,traveling_through,,,,,,357.2,381.0,381,
+7,overlap only,cam01c,other movement,592.5,,,,,,,2066,person-minutes of movement not in any layer above

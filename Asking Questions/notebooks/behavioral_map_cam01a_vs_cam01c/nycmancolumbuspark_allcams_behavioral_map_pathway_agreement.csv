@@ -1,0 +1,9 @@
+,value
+cells in overlap,230.0
+cells established in both,157.0
+established only in cam01a,55.0
+established only in cam01c,1.0
+median |cos|,1.0
+share |cos| >= 0.87 (within 30°),0.98
+"share |cos| < 0.5 (crossing, > 60°)",0.01
+median magnitude ratio cam01c/cam01a,0.83

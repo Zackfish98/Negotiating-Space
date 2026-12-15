@@ -1,0 +1,30 @@
+question: Where do people sit, stand and travel at Columbus Park on 2026-12-02, as seen by the GoPro (cam01c) and the ESP32 (cam02c) at the same time, and how does the map change over the afternoon?
+asked_by: Zach
+asked_on: 2026-12-14
+tables_set: 2026-12-14
+notebook: Asking Questions/notebooks/behavioral_map_cam01c_vs_cam02c/behavioral_map_cam01c_vs_cam02c.ipynb
+levels_notebook: Asking Questions/notebooks/behavioral_map_cam01c_vs_cam02c/levels_morph.ipynb   # L0 presence -> L1 movement -> L2 posture; helpers levels_lib.py (imports bmap_time, cdd_common read-only)
+helpers: bmap_time.py, levels_lib.py (this folder); bmap_lib.py imported read-only from ../behavioral_map_cam01a_vs_cam01c/; cdd_common.py read-only from camera_depth_distance/
+behaviors: [sitting, standing, traveling_through]
+where: whole study areas, and the detectable-area view (cam01c on its whole study area, cam02c on the part of it it sees; overlap outlined dashed). The overlap is kept for numbers only: per-hex agreement is computed inside it
+days: [2026-12-02]
+cameras: [cam01c, cam02c]   # same time; cam02c clip times from 1.2's clock_sync.csv (3 anchors, a clip every 32.2 s)
+clock: whole session; time morph over the span both cameras recorded (13:35-14:35), 30-min windows every 2 min; N_BLOCKS = 3 equal blocks of that span (13:36-13:56, 13:56-14:15, 14:15-14:35; BLOCKS_OVERRIDE for hand-set ones). TIME_MATCH span (each camera all its recorded seconds); clip_seconds (cam01c only inside cam02c's clips) as a comparison
+time_unit: per recorded minute (cam02c = sum of its clip lengths in the window)
+count: none for cam02c (tracks restart every clip); places and per-recorded-minute rates only
+measure: sit / stand / traveler / other-movement seconds per recorded minute per 1 m hexagon
+compare: side by side; inside the overlap of the two detectable areas
+trust:
+  statuses: [evaluated]
+  min_confidence: 0.5
+  counted_only: true
+  include_image_only: false
+  include_censored: true
+  rule_versions: latest
+  traveler_paths_min_confidence: 0.8   # whole-session bundled paths (cam01c); cam02c from its 7.2 route map
+  thin_data: a camera recorded < 0.5 of its usual minutes for the window; noted as 'few minutes' in the panel subtitle, never faded (2026-12-14)
+output: whole-session maps (whole, detect), behavioral morph GIFs (whole, detect) + frames, equal-block stills (detect; + clip_seconds comparison), walking and Traveling Through paths (whole-session still and GIF, detect), results/data/ (instances_windowed, hex_windows, windows, clips, settings), reading.md; levels_morph: levels_L0 / L0_heat / L1 / L2 morph GIFs (detect) + frames/levels_*, levels_L0_points_session_detect.png (WILDTRACK-style), levels_session_detect.png, levels_blocks_detect_<HHMM>.png per block, levels_agreement.csv / .png (inside the overlap), results/data/levels_rows / items / dots / tt.parquet + levels_settings.json
+needs:
+  - a 4th clock-sync anchor after 14:20 (cam02c clips there are extrapolated; agreement drops as extrapolation rises)
+  - cam02c tracks joined across clips (would allow durations and counts; would replace levels_morph's CHAIN_CAM02C chaining)
+  - Leaning features in the registry (balance_offset, person_support): every Leaning window is cannot_evaluate, so L2 leaves Leaning out

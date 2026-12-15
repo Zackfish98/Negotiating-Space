@@ -1,0 +1,19 @@
+,cam01a,cam01c
+sitting: cannot_evaluate share,0.042,0.058
+sitting: below_min_duration share,0.106,0.096
+sitting: hidden_legs fired share (selected),0.694,0.784
+standing: cannot_evaluate share,0.02,0.024
+standing: below_min_duration share,0.094,0.093
+standing: hidden_legs fired share (selected),0.519,0.509
+people who sat (provisional: split sitters),301,311
+sitters 'can't tell' (no foot point over the episode),26,41
+"sitting episodes restarting ≤ 0.6 m, ≤ 30 s after another (likely split)",370,312
+... of which a different person_id,176,146
+... share of selected sitting episodes,0.643,0.565
+image-only people left out (presence),732,2508
+counted people with no ground position (movement),600,506
+counted people with movement rows,1622,3284
+traveling_through: too_short left out (people),982,2979
+traveling_through: too_short share of instances,0.494,0.605
+traveling_through: selected / at conf ≥ path threshold,313 / 269,462 / 370
+route map: travelers built from / cells ≥ MIN_TRACKS,284 / 271,389 / 294

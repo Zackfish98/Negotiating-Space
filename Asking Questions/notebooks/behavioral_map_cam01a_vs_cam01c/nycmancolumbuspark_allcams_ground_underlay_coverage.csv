@@ -1,0 +1,5 @@
+combine,region,region_m2,from_cam01c_m2,from_cam01a_m2,neither_m2,share_cam01c,share_cam01a,share_neither,fallback_share_of_underlay,frames_used_cam01a,frames_used_cam01c,day_cam01a,day_cam01c,plan_m_per_px,max_range_m,sample_every_s,min_samples,edge_erode_px,seg_model
+primary_fill,both views <= MAX_RANGE_M,399.9,170.0,82.2,147.8,0.425,0.205,0.37,0.0,198,253,2026-11-23,2026-12-02,0.02,20,15,15,6,nvidia/segformer-b2-finetuned-ade-512-512
+primary_fill,both study areas,378.0,152.3,73.9,151.8,0.403,0.195,0.402,0.0,198,253,2026-11-23,2026-12-02,0.02,20,15,15,6,nvidia/segformer-b2-finetuned-ade-512-512
+sharpest,both views <= MAX_RANGE_M,399.9,86.8,165.3,147.8,0.217,0.413,0.37,0.0,198,253,2026-11-23,2026-12-02,0.02,20,15,15,6,nvidia/segformer-b2-finetuned-ade-512-512
+sharpest,both study areas,378.0,69.2,157.0,151.8,0.183,0.415,0.402,0.0,198,253,2026-11-23,2026-12-02,0.02,20,15,15,6,nvidia/segformer-b2-finetuned-ade-512-512

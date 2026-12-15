@@ -1,0 +1,29 @@
+question: Where do people sit, stand and travel through at Columbus Park, and does the map look the same from cam01a and cam01c?
+asked_by: Zach
+asked_on: 2026-12-14
+tables_set: 2026-12-14
+notebook: Asking Questions/notebooks/behavioral_map_cam01a_vs_cam01c/behavioral_map_cam01a_vs_cam01c.ipynb
+underlay_notebook: Asking Questions/notebooks/behavioral_map_cam01a_vs_cam01c/01_ground_underlay.ipynb   # 01: camera-derived ground image under the map (images in local/, git-ignored)
+behaviors: [sitting, standing, traveling_through]   # gathering: a switch, off (not in 8.0's tables yet)
+where: each camera's study area; compared inside the overlap of the two study areas only
+days: [2026-11-23 (cam01a), 2026-12-02 (cam01c)]
+cameras: [cam01a, cam01c]   # different days: a pattern comparison, never added together
+clock: all recorded time (CLOCK = None; can be cut to a window)
+time_unit: all
+count: behavior-minutes per recorded hour (Sitting, Standing); people per recorded hour (Traveling Through); people who sat as a secondary, provisional number
+measure: sit / stand / movement seconds per place per recorded minute; Sitting and Standing durations (median, p75, longest; censored = at least)
+compare: cam01c minus cam01a on a 1 m grid inside the overlap; pathway axes |cos| and magnitude ratio from the route maps
+trust:
+  statuses: [evaluated]
+  min_confidence: 0.5
+  counted_only: true
+  include_image_only: false
+  include_censored: true
+  rule_versions: latest
+  traveler_paths_min_confidence: 0.8   # variant B, the route map's own threshold
+output: maps (variant A route-map flow lines, variant B bundled traveler paths), difference maps, tables, a dated report (.md)
+needs:
+  - Gathering instances in 8.0's tables (gathering_v0 files are skipped)
+  - a foot-point / position-source column on instances, to count "can't tell" sitters directly (now inferred from cannot_evaluate with episode_displacement missing)
+  - long sitters still split into several person_ids: sit counts and durations provisional
+  - 01_ground_underlay reads footage and calibration (not only 8.0's tables): it needs the footage drive; its images stay in local/ (git-ignored)
