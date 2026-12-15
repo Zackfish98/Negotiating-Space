@@ -243,7 +243,11 @@ def main():
     # instances
     parts, n_in = [], []
     for r in keep:
-        d = pd.read_csv(r.path)
+        try:
+            d = pd.read_csv(r.path)
+        except pd.errors.EmptyDataError:  # 7.1 found no episodes at all (e.g. every window cannot_evaluate)
+            skipped.append((r.path.name, "empty: no instances"))
+            continue
         n_in.append((r.path.name, len(d)))
         itype = INSTANCE_FILES[r.kind]
         beh = d["behavior"].iloc[0] if "behavior" in d and len(d) else r.behavior

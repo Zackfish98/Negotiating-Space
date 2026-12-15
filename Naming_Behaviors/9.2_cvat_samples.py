@@ -16,21 +16,27 @@ Each sample (as Data/Sites/nycmancolumbuspark/cam01a/review/label_S1_2fps/, the 
                 the rule results (8.0's instances.csv): sitting / standing where that behavior passes
                 (status evaluated, confidence >= PASS_CONFIDENCE; both: the more confident), else walking
                 where Traveling Through passes or the 5.0 speed >= WALK_SPEED_MS, else unknown
-    who         "all": every person (identity + posture); "sitters": only people with a Sitting instance
-                (any status or confidence) overlapping the stretch; the README asks to add sitters the
-                pipeline missed
+    who         "all": every person (identity + posture); "sitters": people with a Sitting instance (any
+                status or confidence) overlapping the stretch, plus unscored candidates: people with no
+                Sitting instance there, on >= MIN_CANDIDATE_FRAMES sample frames, whose 7.1 Sitting windows
+                overlapping the stretch are >= CANDIDATE_UNSCORED_SHARE cannot_evaluate / sparse (legs or hips
+                hidden, e.g. behind tables). The README asks to check those and to add sitters the pipeline
+                missed
 WRITES  <CAMERA>/review/<name>/ (git-ignored: the frames show people)
         images/ + images.zip         the frames (frame_<clip frame>.jpg)
         annotations_prefill.xml/.zip CVAT for video 1.1
         pipeline_boxes.csv           what the pipeline said on each frame (person_id, track_id, box, posture
-                                     and why): the scoring compares the hand labels with this, not with the
-                                     pre-fill (which the hand labels replace)
+                                     and why, prefill_reason: sitting_instance / unscored_candidate in
+                                     sitters samples): the scoring compares the hand labels with this, not
+                                     with the pre-fill (which the hand labels replace); count_check leaves
+                                     out unscored candidates (pre-fill help, not pipeline sitting calls)
         label_manifest.json          task frame <-> clip frame, settings, and the date of every input
         README.md                    the CVAT steps
         A folder with an annotations_gt.zip (hand work) is never touched; one with images.zip is rebuilt only
         with FORCE = True.
 READS   <CAMERA>/detections/<clip_id>_tracks.csv (4.0), rule_results/day/<site>_<date>_<camera>_day.csv (7.0),
         reports/tables/instances.csv (8.0), <CAMERA>/features/<clip_id>_features_frames.csv (5.0: speed),
+        rule_results/<site>_<date>_<camera>_sitting_v<version>_windows.csv (7.1, newest version; sitters only),
         Data/footage_manifest.csv, the footage
 """
 from pathlib import Path
@@ -62,6 +68,8 @@ SAMPLES = [  # name, clip (chapter suffix), start / end (m:ss in the clip), fps 
 ]
 PASS_CONFIDENCE = 0.5  # a behavior "passes" at this confidence (status evaluated)
 WALK_SPEED_MS = 0.5  # pre-fill walking at or above this 5.0 speed when Traveling Through doesn't pass
+MIN_CANDIDATE_FRAMES = 10  # sitters: an unscored candidate is on at least this many sample frames
+CANDIDATE_UNSCORED_SHARE = 0.5  # sitters: ... and at least this share of its Sitting windows are cannot_evaluate / sparse
 POSTURES = ["sitting", "standing", "walking", "leaning", "other", "unknown"]
 JPEG_QUALITY = 95
 FORCE = False  # True: rebuild samples that already have images.zip (never ones with annotations_gt.zip)
@@ -84,7 +92,7 @@ def mtime(p):
 
 
 def labels_json():
-    return [{"name": "person", "attributes": [{"name": "posture", "mutable": True, "input_type": "select",
+    return [{"name": "person", "type": "rectangle", "attributes": [{"name": "posture", "mutable": True, "input_type": "select",
                                                "default_value": "unknown", "values": POSTURES}]}]
 
 
@@ -94,6 +102,38 @@ def clip_starts():
     spec.loader.exec_module(m80)
     cov = m80.manifest_clips(SITE, [])
     return dict(zip(cov.clip_id, cov.clip_start_s))
+
+
+def unscored_candidates(cfg, b, sitters, pid, clip_id, t0, t1, cs, name, log):
+    """Sitters samples: people with no Sitting instance in the stretch whom the Sitting rule mostly couldn't score.
+    b = pipeline boxes on the sample frames. Returns {person_id: (unscored share, n windows)}."""
+    tag = DATE.replace("-", "")
+    files = sorted(Path(cfg["site_dir"]).joinpath("rule_results").glob(f"{SITE}_{tag}_{CAMERA}_sitting_v*_windows.csv"),
+                   key=lambda p: int(p.stem.split("_sitting_v")[1].split("_")[0]))
+    if not files:
+        log.append(f"{name}: no 7.1 Sitting windows file for {tag} {CAMERA}: pre-filled sitting instances only")
+        return {}
+    w = pd.read_csv(files[-1], low_memory=False)
+    w = w[(w.window_start_s <= cs + t1) & (w.window_end_s >= cs + t0)]
+    if "person_id" in w.columns:
+        # 7.1 writes person_id (7.0's day id), the same id the boxes carry: match on it
+        key = w.person_id
+    else:
+        # older files without person_id: clip_id + track_id, mapped to person_id through the day table (pid);
+        # assumes that file's track_id is 4.0's clip track
+        w = w[w.clip_id == clip_id]
+        key = w.track_id.map(lambda t: pid.get(int(t)))
+    w = w.assign(_pid=key.values, _unscored=w.status.isin(["cannot_evaluate", "sparse"]).values).dropna(subset=["_pid"])
+    share = w.groupby("_pid")._unscored.agg(["mean", "size"])
+    n_frames = b.groupby("person_id").frame.nunique()
+    out = {}
+    for p, n in n_frames.items():
+        if p in sitters or n < MIN_CANDIDATE_FRAMES or p not in share.index:
+            continue
+        if share.loc[p, "mean"] >= CANDIDATE_UNSCORED_SHARE:
+            out[p] = (float(share.loc[p, "mean"]), int(share.loc[p, "size"]))
+    log.append(f"{name}: {len(out)} unscored candidates from {files[-1].name}")
+    return out
 
 
 def posture_table(boxes, inst, speed, clip_start):
@@ -130,6 +170,47 @@ def posture_table(boxes, inst, speed, clip_start):
     return out_p, out_w
 
 
+def select_people(cfg, s, df, frames, task_idx, clip_id, cs, inst_all, day, log):
+    """The pipeline boxes to pre-fill on the sample frames, with posture and prefill_reason.
+    Returns (boxes, unscored candidates {person_id: (share, n windows)}, persons, cvat_id, 5.0 features path)."""
+    t0, t1 = secs(s["start"]), secs(s["end"])
+    b = df[df.frame.isin(frames) & (df.track_id >= 0) & df.in_study_area.astype(str).eq("True")].copy()
+    d = day[day.clip_id == clip_id]
+    pid = {int(t): p for t, p in zip(d.track_id, d.person_id)}
+    b["person_id"] = [pid.get(int(t), f"{CAMERA}_{s['clip']}_track{int(t)}_not_in_day_table") for t in b.track_id]
+    inst = inst_all[(inst_all.camera == CAMERA) & (inst_all.date == DATE)]
+    cand = {}
+    if s["who"] == "sitters":
+        sit = inst[(inst.behavior == "sitting") & (inst.start_s <= cs + t1) & (inst.end_s >= cs + t0)]
+        sitters = set(sit.person_id)
+        cand = unscored_candidates(cfg, b, sitters, pid, clip_id, t0, t1, cs, s["name"], log)
+        b = b[b.person_id.isin(sitters | set(cand))].copy()
+        b["prefill_reason"] = np.where(b.person_id.isin(sitters), "sitting_instance", "unscored_candidate")
+    else:
+        b["prefill_reason"] = ""  # "all": everyone is pre-filled
+    fp = cfg["features_dir"] / f"{clip_id}_features_frames.csv"
+    speed = {}
+    if fp.exists():
+        f = pd.read_csv(fp, usecols=["track_id", "clip_frame", "speed"])  # 5.0's clip_frame = 4.0's frame
+        f = f[f.clip_frame.isin(frames)]
+        speed = {(int(t), int(fr)): v for t, fr, v in zip(f.track_id, f.clip_frame, f.speed)}
+    else:
+        log.append(f"{s['name']}: no 5.0 features (speed) for {clip_id}: walking only from Traveling Through")
+    b["posture"], b["posture_from"] = posture_table(b, inst, speed, cs)
+    persons = sorted(b.person_id.unique())
+    cvat_id = {p: k for k, p in enumerate(persons)}
+    b["cvat_track_id"] = b.person_id.map(cvat_id)
+    b["task_frame"] = b.frame.map(task_idx)
+    return b, cand, persons, cvat_id, fp
+
+
+def pipeline_boxes_table(b):
+    """select_people's boxes as pipeline_boxes.csv (also written by the experiment bench, into its scratch)."""
+    return b.sort_values(["task_frame", "cvat_track_id"])[
+        ["task_frame", "frame", "t_s", "cvat_track_id", "person_id", "track_id", "x1", "y1", "x2", "y2", "foot_x",
+         "foot_y", "posture", "posture_from", "prefill_reason"]].rename(columns={"frame": "clip_frame"})
+
+
 def build(cfg, s, clip_start_of, inst_all, day, out_root, log):
     out = out_root / s["name"]
     if (out / "annotations_gt.zip").exists():
@@ -155,29 +236,9 @@ def build(cfg, s, clip_start_of, inst_all, day, out_root, log):
     snap = max(abs(int(grid[np.abs(grid - f).argmin()]) - f) for f in want if f < n_total)
     task_idx = {f: k for k, f in enumerate(frames)}
 
-    # pipeline boxes on those frames
-    b = df[df.frame.isin(frames) & (df.track_id >= 0) & df.in_study_area.astype(str).eq("True")].copy()
-    d = day[day.clip_id == clip_id]
-    pid = {int(t): p for t, p in zip(d.track_id, d.person_id)}
-    b["person_id"] = [pid.get(int(t), f"{CAMERA}_{s['clip']}_track{int(t)}_not_in_day_table") for t in b.track_id]
     cs = clip_start_of[clip_id]
-    inst = inst_all[(inst_all.camera == CAMERA) & (inst_all.date == DATE)]
-    if s["who"] == "sitters":
-        sit = inst[(inst.behavior == "sitting") & (inst.start_s <= cs + t1) & (inst.end_s >= cs + t0)]
-        b = b[b.person_id.isin(set(sit.person_id))]
-    fp = cfg["features_dir"] / f"{clip_id}_features_frames.csv"
-    speed = {}
-    if fp.exists():
-        f = pd.read_csv(fp, usecols=["track_id", "clip_frame", "speed"])  # 5.0's clip_frame = 4.0's frame
-        f = f[f.clip_frame.isin(frames)]
-        speed = {(int(t), int(fr)): v for t, fr, v in zip(f.track_id, f.clip_frame, f.speed)}
-    else:
-        log.append(f"{s['name']}: no 5.0 features (speed) for {clip_id}: walking only from Traveling Through")
-    b["posture"], b["posture_from"] = posture_table(b, inst, speed, cs)
-    persons = sorted(b.person_id.unique())
-    cvat_id = {p: k for k, p in enumerate(persons)}
-    b["cvat_track_id"] = b.person_id.map(cvat_id)
-    b["task_frame"] = b.frame.map(task_idx)
+    b, cand, persons, cvat_id, fp = select_people(cfg, s, df, frames, task_idx, clip_id, cs, inst_all, day, log)
+    cand_ids = sorted(cvat_id[p] for p in cand)
 
     if out.exists() and FORCE:
         shutil.rmtree(out)
@@ -219,9 +280,7 @@ def build(cfg, s, clip_start_of, inst_all, day, out_root, log):
     (out / "annotations_prefill.xml").write_text("\n".join(L) + "\n")
     with zipfile.ZipFile(out / "annotations_prefill.zip", "w") as z:
         z.write(out / "annotations_prefill.xml", "annotations.xml")
-    b.sort_values(["task_frame", "cvat_track_id"])[
-        ["task_frame", "frame", "t_s", "cvat_track_id", "person_id", "track_id", "x1", "y1", "x2", "y2", "foot_x",
-         "foot_y", "posture", "posture_from"]].rename(columns={"frame": "clip_frame"}).to_csv(out / "pipeline_boxes.csv", index=False)
+    pipeline_boxes_table(b).to_csv(out / "pipeline_boxes.csv", index=False)
 
     tables = Path(TABLES_DIR) if TABLES_DIR else ROOT / "Data" / "Sites" / SITE / "reports" / "tables"
     day_p = cfg["site_dir"] / "rule_results" / "day" / f"{SITE}_{tag}_{CAMERA}_day.csv"
@@ -236,23 +295,28 @@ def build(cfg, s, clip_start_of, inst_all, day, out_root, log):
            "clip_clock_start_s": cs, "labels": labels_json(),
            "prefill": f"9.2: 4.0 boxes inside the study area, person_id from 7.0's day table, posture from rule results "
                       f"(pass = evaluated and confidence >= {PASS_CONFIDENCE}; walking also from speed >= {WALK_SPEED_MS} m/s)"
-                      + ("; only people with a Sitting instance overlapping the stretch" if s["who"] == "sitters" else ""),
-           "prefill_tracks": len(persons), "prefill_boxes": int(len(b)),
+                      + ("; only people with a Sitting instance overlapping the stretch, plus people the Sitting rule "
+                         f"couldn't score (>= {MIN_CANDIDATE_FRAMES} frames, >= {CANDIDATE_UNSCORED_SHARE:.0%} of their "
+                         "Sitting windows cannot_evaluate / sparse)" if s["who"] == "sitters" else ""),
+           "prefill_tracks": len(persons),
+           "prefill_candidates": {"count": len(cand_ids), "cvat_track_ids": cand_ids}, "prefill_boxes": int(len(b)),
            "prefill_postures": b.posture.value_counts().to_dict(),
            "inputs": {"tracks_4.0": mtime(tp), "day_table_7.0": mtime(day_p), "instances_8.0": mtime(tables / "instances.csv"),
                       "features_5.0": mtime(fp)}, "stale_inputs": stale, "made": TODAY}
     json.dump(man, open(out / "label_manifest.json", "w"), indent=1, default=str)
-    (out / "README.md").write_text(readme(s, clip_id, len(frames), len(persons), len(b)))
+    (out / "README.md").write_text(readme(s, clip_id, len(frames), len(persons), len(b), cand_ids))
     log.append(f"{s['name']}: {len(frames)} frames, {len(persons)} people pre-filled ({len(b)} boxes; postures "
                f"{man['prefill_postures']}) -> {out}")
     return out
 
 
-def readme(s, clip_id, n_frames, n_people, n_boxes):
+def readme(s, clip_id, n_frames, n_people, n_boxes, cand_ids=()):
     sitters = s["who"] == "sitters"
     task = f"{CAMERA}_{s['name']}_gt"
+    listed = ", ".join(map(str, cand_ids)) if cand_ids else "none in this sample"
     what = ("**only people who sit at some point** (pre-filled: everyone the pipeline has a Sitting instance for in "
-            "this stretch)" if sitters else "**every person**")
+            "this stretch, **plus people the Sitting rule couldn't score** (legs or hips hidden, e.g. behind tables): "
+            f"CVAT track ids **{listed}**)" if sitters else "**every person**")
     L = [f"# CVAT sample: {CAMERA} {s['name']}", "",
          f"{n_frames} raw frames from `{clip_id}`, {s['start']}-{s['end']} at {s['fps']} fps (frame names are the clip's "
          f"frame numbers). Pre-filled from our pipeline: {n_people} people ({n_boxes} boxes), one track per person_id "
@@ -270,7 +334,11 @@ def readme(s, clip_id, n_frames, n_people, n_boxes):
          "| Task | How (CVAT keys) |", "|---|---|"]
     if sitters:
         L += ["| **Delete people who never sit** in this stretch | select the track, **Delete** |",
-              "| **Add sitters the pipeline missed** | **N** to draw a new track box, correct it on later frames |"]
+              f"| **Check the listed unscored people** ({listed}): keep and set posture if they sit, delete if they "
+              "don't | select the track, set **posture**; or **Delete** |",
+              "| **Add sitters the pipeline missed** | **N** to draw a new track box, correct it on later frames; for "
+              "someone who stays put: **N** on the first frame, **O** on the frame they leave; the box carries "
+              "forward |"]
     L += ["| **One ID per real person** across all frames. Pieces of the same person -> join them | select a track, "
           "**M** (merge), click the other pieces, **M** again |",
           "| Two people sharing one ID -> split | on the frame where it jumps: **Split** (track menu), merge the pieces "
@@ -287,7 +355,8 @@ def readme(s, clip_id, n_frames, n_people, n_boxes):
           "ID numbers don't need to mean anything; they only need to stay the same for the same person.", "",
           "## 4. Export",
           "**Menu -> Export job dataset ->** format **CVAT for video 1.1** (images **off**) -> save the zip into **this "
-          "folder** as `annotations_gt.zip`.", "",
+          "folder** as `annotations_gt.zip`. **CVAT for video 1.1, not \"CVAT for images 1.1\"**: images have no "
+          "track ids, and count_check rejects them.", "",
           "Then run `Test/count_check/count_check.ipynb`: tracking (pieces per real person, merges, misses, study area "
           "only) and behavior (posture per frame, people who sat).", "",
           "Files: `images/` + `images.zip` (frames), `annotations_prefill.zip` / `.xml` (the pre-fill), "

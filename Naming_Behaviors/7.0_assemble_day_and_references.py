@@ -68,6 +68,21 @@ SITE = "nycmancolumbuspark"
 CAMERA = "cam01c"
 # section 1: linking across chapter boundaries (the reach / hue values are read from 4.0's SETTINGS)
 LINK_EDGE_S = 2.0  # people present in the last / first this many seconds of consecutive chapters
+LINK_MODE = "chapters"  # "chapters" = today: only consecutive chapters of one recording (gap 0);
+#                         "gapped" = also consecutive clips of different recordings (ESP32: ~11 s every 32 s) when the
+#                         manifest clock puts the next start at most MAX_GAP_S after this clip's end. The gap is added
+#                         to the reach: 4.0's STITCH_MAX_SPEED_MS x (time between the pieces + gap) + STITCH_SLACK_M
+MAX_GAP_S = 30.0  # gapped: bridge only gaps up to this (s)
+LINK_SIGNATURE = "hue"  # "hue" = today: 4.0's clothing hue at STITCH_TAU; "R" = the <clip>_ends.csv.gz signatures
+#                         (4.0 ENDS_FILE): mask/R when both ends have it, else shoulder/R, else no link
+R_LIMITS = {"mask": 0.34, "shoulder": 0.40, "mask_long": 0.31, "shoulder_long": 0.365}  # R colour limits; *_long for
+#   gaps >= LONG_GAP_S. 0.34 / 0.40 = the same same-person recall as hue at 0.20 (test stage 2b, 2026-12-14);
+#   shoulder_long scales 0.31 by 0.40 / 0.34
+LONG_GAP_S = 10.0
+LINK_STILL_ONLY = False  # True: link only people still at both ends (speed < STILL_MS over LINK_EDGE_S)
+LINK_ACROSS_GAPS = True  # gapped mode: False = link chapters only (today's behaviour on gapped cameras)
+STILL_MS = 0.3
+LONG_LINK_SHEET = True  # write checks/long_links_<date>/ : every link over LONG_GAP_S, listed + torso crops side by side
 # keep but don't count: every person stays in the day table, but only people with a ground position are
 # counted (counted = True), so fragments seen only in the image (people hidden behind people, never
 # placed on the ground) don't inflate headcounts. 8.0 counts counted people only.
@@ -152,11 +167,114 @@ def person_columns(day):
 
 
 def clip_pieces(cfg, clip_id):
-    """track_table rows of a clip (4.0's tracks + hue), and its last processed time."""
+    """track_table rows of a clip (4.0's tracks + hue), and its last processed time. With LINK_SIGNATURE "R", each
+    row also gets its ends' R signatures (r0 / r1) from <clip>_ends.csv.gz, and start / end speeds."""
     d = pd.read_csv(cfg["detections_dir"] / f"{clip_id}_tracks.csv")
     hp = cfg["detections_dir"] / f"{clip_id}_hue.csv.gz"
     dh = d.merge(pd.read_csv(hp), on=["frame", "det"], how="left") if hp.exists() else d
-    return tu.track_table(dh), float(d["t_s"].max()), d
+    tt = tu.track_table(dh)
+    if LINK_SIGNATURE == "R" or LINK_STILL_ONLY:
+        import track_ends
+
+        ends = track_ends.read_ends(cfg["detections_dir"] / f"{clip_id}_ends.csv.gz")
+        sp = da.end_speeds(d, LINK_EDGE_S)
+        for r in tt:
+            tid = int(r["track_id"])
+            r["r0"], r["r1"] = ends.get((tid, "first")), ends.get((tid, "last"))
+            r["start_speed"], r["end_speed"] = sp.get(tid, (np.nan, np.nan))
+    return tt, float(d["t_s"].max()), d
+
+
+def pair_gap(clocks, a, b):
+    """(bridge?, gap_s) between consecutive clips a -> b: 0 within one recording (chapters); in gapped mode, the
+    manifest clock's gap between a's end and b's start when 0 <= gap <= MAX_GAP_S (small negatives from rounded start
+    times count as 0)."""
+    if clocks[a][1] == clocks[b][1]:
+        return True, 0.0
+    if LINK_MODE != "gapped" or not LINK_ACROSS_GAPS:
+        return False, np.nan
+    g = clocks[b][2] - (clocks[a][2] + clocks[a][3])
+    if -2.0 <= g <= MAX_GAP_S:
+        return True, max(0.0, g)
+    return False, g
+
+
+def link_pair(pa, pb, fps, gap_s, s40):
+    """Links between two consecutive clips. Today's path (chapters, hue, not still-only) is tracking_utils.link_chapters
+    itself; anything else is day_assembly.link_gapped with the chosen signature."""
+    if LINK_MODE == "chapters" and LINK_SIGNATURE == "hue" and not LINK_STILL_ONLY:
+        return tu.link_chapters(pa[0], pb[0], pa[1], fps, s40.STITCH_SLACK_M, s40.STITCH_TAU,
+                                max_speed=s40.STITCH_MAX_SPEED_MS, dist_per_m=s40.STITCH_DIST_PER_M,
+                                edge_s=LINK_EDGE_S, held_iou=s40.HELD_IOU_MIN)
+    if LINK_SIGNATURE == "R":
+        colour = lambda a, b: da.r_colour(a.get("r1"), b.get("r0"), R_LIMITS, gap_s, LONG_GAP_S)
+    else:
+        def colour(a, b):
+            common = [p for p in tu.PARTS if p in a["sig1"] and p in b["sig0"]]
+            if not common:
+                return np.nan, np.nan, None
+            return float(np.mean([tu.bhatt(a["sig1"][p], b["sig0"][p]) for p in common])), s40.STITCH_TAU, "hue"
+    return da.link_gapped(pa[0], pb[0], pa[1], fps, gap_s, s40.STITCH_SLACK_M, s40.STITCH_MAX_SPEED_MS,
+                          s40.STITCH_DIST_PER_M, LINK_EDGE_S, s40.HELD_IOU_MIN, colour, tu.iou_matrix,
+                          still_only=LINK_STILL_ONLY, still_ms=STILL_MS)
+
+
+def long_link_sheet(cfg, date, links, n_max=400):
+    """checks/long_links_<date>/: every link over LONG_GAP_S as a checklist (+ torso crops side by side when the
+    footage and ends files are there). The crops show people: the checks folder is git-ignored."""
+    import cv2
+    L = links[links.get("recording_gap_s", pd.Series(dtype=float)).fillna(0) >= LONG_GAP_S] if len(links) else links
+    out = cfg["checks_dir"] / f"long_links_{str(date).replace('-', '')}"
+    out.mkdir(parents=True, exist_ok=True)
+    L = L.copy()
+    L["correct (y/n)"] = ""
+    L.to_csv(out / "checklist.csv", index=False)
+    tiles = []
+    from project_config import clip_path
+
+    def crop(clip, tid, end):
+        p = cfg["detections_dir"] / f"{clip}_ends.csv.gz"
+        if not p.exists():
+            return None
+        e = pd.read_csv(p, usecols=["track_id", "end", "frame", "x1", "y1", "x2", "y2"])
+        r = e[(e.track_id == tid) & (e.end == end)]
+        if not len(r):
+            return None
+        r = r.iloc[0]
+        try:
+            _, vp = clip_path(cfg, clip)
+        except SystemExit:
+            return None
+        cap = cv2.VideoCapture(str(vp))
+        cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int(r.frame))
+        ok, img = cap.read()
+        cap.release()
+        if not ok:
+            return None
+        x1, y1, x2, y2 = (int(max(0, v)) for v in (r.x1, r.y1, r.x2, r.y2))
+        c = img[y1:max(y1 + 1, y2), x1:max(x1 + 1, x2)]
+        return cv2.resize(c, (60, 120)) if c.size else None
+
+    for r in L.head(n_max).itertuples():
+        a, b = crop(r.clip_a, int(r.track_a), "last"), crop(r.clip_b, int(r.track_b), "first")
+        t = np.full((150, 130, 3), 255, np.uint8)
+        if a is not None:
+            t[:120, 2:62] = a
+        if b is not None:
+            t[:120, 68:128] = b
+        cv2.putText(t, f"{r.clip_a[-3:]}:{int(r.track_a)}>{r.clip_b[-3:]}:{int(r.track_b)}", (2, 134),
+                    cv2.FONT_HERSHEY_SIMPLEX, .32, (0, 0, 0), 1, cv2.LINE_AA)
+        cv2.putText(t, f"c{r.hue_distance:.2f} {r.recording_gap_s:.0f}s", (2, 146), cv2.FONT_HERSHEY_SIMPLEX, .32,
+                    (0, 0, 0), 1, cv2.LINE_AA)
+        tiles.append(t)
+    if tiles:
+        cols = 10
+        rows = [np.hstack(tiles[i:i + cols] + [np.full_like(tiles[0], 255)] * (cols - len(tiles[i:i + cols])))
+                for i in range(0, len(tiles), cols)]
+        cv2.imwrite(str(out / "long_links_sheet.png"), np.vstack(rows))
+    print(f"   long-link check sheet: {len(L)} links over {LONG_GAP_S:g} s -> {out}")
+    return out
 
 
 def assemble_days(cfg):
@@ -166,17 +284,19 @@ def assemble_days(cfg):
     out_dir = da.day_dir(cfg)
     out_dir.mkdir(parents=True, exist_ok=True)
     for date in sorted({v[0] for c, v in clocks.items() if c in have}):
-        clips = sorted([c for c in have if clocks[c][0] == date], key=lambda c: (clocks[c][1], clocks[c][2]))
+        order = (lambda c: (clocks[c][2], clocks[c][1])) if LINK_MODE == "gapped" else (lambda c: (clocks[c][1], clocks[c][2]))
+        clips = sorted([c for c in have if clocks[c][0] == date], key=order)
         pieces, links, rows = {}, [], []
         for c in clips:
             pieces[c] = clip_pieces(cfg, c)
         for a, b in zip(clips[:-1], clips[1:]):
-            if clocks[a][1] != clocks[b][1]:
-                continue  # a different recording: not bridged
+            bridge, gap_s = pair_gap(clocks, a, b)
+            if not bridge:
+                continue  # a different recording (or a gap over MAX_GAP_S): not bridged
             fps = float(pieces[a][2]["process_fps"].iloc[0])
-            L = tu.link_chapters(pieces[a][0], pieces[b][0], pieces[a][1], fps, s40.STITCH_SLACK_M, s40.STITCH_TAU,
-                                 max_speed=s40.STITCH_MAX_SPEED_MS, dist_per_m=s40.STITCH_DIST_PER_M,
-                                 edge_s=LINK_EDGE_S, held_iou=s40.HELD_IOU_MIN)
+            L = link_pair(pieces[a], pieces[b], fps, gap_s, s40)
+            if "recording_gap_s" not in L:
+                L["recording_gap_s"] = gap_s
             L.insert(0, "clip_a", a)
             L.insert(1, "clip_b", b)
             rej_p = out_dir / f"{da.day_tag(cfg, date)}_chapter_links_rejected.csv"
@@ -186,6 +306,8 @@ def assemble_days(cfg):
             L["clock_boundary"] = da.clock(clocks[b][2])
             links.append(L)
         links = pd.concat(links, ignore_index=True) if links else pd.DataFrame(columns=["clip_a", "clip_b"] + tu.LINK_COLS)
+        if LONG_LINK_SHEET and LINK_MODE == "gapped" and len(links):
+            long_link_sheet(cfg, date, links)
         parent = {}
         for c in clips:
             for tid in pieces[c][2].loc[pieces[c][2]["track_id"] >= 0, "track_id"].unique():

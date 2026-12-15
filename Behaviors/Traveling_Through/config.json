@@ -2,8 +2,26 @@
   "name": "traveling_through",
   "type": "rule",
   "status": "draft",
-  "perception": ["detection", "tracking", "pose", "homography"],
-  "features_needed": ["speed_median", "speed_cv", "path_straightness", "stop_count", "stationary_time_max", "enters_site", "exits_site", "hip_angle_median", "torso_heading_alignment", "route_similarity"],
+  "perception": [
+    "detection",
+    "tracking",
+    "pose",
+    "homography"
+  ],
+  "features_needed": [
+    "speed_median",
+    "speed_cv",
+    "path_straightness",
+    "stationary_time_max",
+    "enters_site",
+    "exits_site",
+    "hip_angle_median",
+    "torso_heading_alignment",
+    "route_similarity"
+  ],
   "builds_on": [],
-  "outputs": {"simplified": "rules.json", "neural": null}
+  "outputs": {
+    "simplified": "rules.json",
+    "neural": null
+  }
 }

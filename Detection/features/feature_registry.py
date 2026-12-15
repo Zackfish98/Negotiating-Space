@@ -283,15 +283,21 @@ def speed_cv(frames, ctx):
 
 @feature("path_straightness", scale="track")
 def path_straightness(frames, ctx):
-    """Straight-line distance first to last point divided by path length walked, inside the study area"""
+    """Straight-line distance first to last point divided by path length walked, inside the study area
+
+    Only frames with a ground position count (sx / sy known); a gap is bridged by the straight line
+    between the positions on either side. (Before 2026-12-13 one frame without a position made the
+    whole value NaN: 36% of cam01c's evaluated Traveling Through results.) NaN with fewer than 2
+    positions or no distance walked."""
     f = _inside(frames)
-    if len(f) < 2:
+    p = f[["sx", "sy"]].to_numpy(dtype=float)
+    p = p[np.isfinite(p).all(axis=1)]
+    if len(p) < 2:
         return math.nan
-    x, y = f["sx"].to_numpy(), f["sy"].to_numpy()
-    walked = np.hypot(np.diff(x), np.diff(y)).sum()
+    walked = np.hypot(*np.diff(p, axis=0).T).sum()
     if walked == 0:
         return math.nan
-    return float(np.hypot(x[-1] - x[0], y[-1] - y[0]) / walked)
+    return float(np.hypot(*(p[-1] - p[0])) / walked)
 
 
 def _stops(frames, fps):

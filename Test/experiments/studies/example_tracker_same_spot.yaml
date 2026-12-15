@@ -1,0 +1,16 @@
+# Example tracker study: does a wider same-spot rejoin, or a stricter / looser held-track margin, keep seated
+# people in one piece without new switches? Settings are 4.0's SETTINGS names (Detection/processing/TRACKING.md).
+kind: tracker
+camera: cam01c
+date: 2026-12-02
+tune_samples: [sitters_01ae_0000-0200]          # CVAT samples (review/<name>/ with annotations_gt.zip) to rank on
+confirm_samples: [sitters_01ab_0600-0800, full_01ad_0200-0400_1fps]  # held out: checked after ranking
+top_n: 3                                       # variants re-checked in the confirm stage
+vary:                                          # setting -> values; every combination is a variant (full grid)
+  SAME_SPOT_MAX_M: [0.6, 0.8, 1.0]
+  HELD_IOU_MARGIN: [0.10, 0.15, 0.20]
+# max_variants: 5                              # a random subset of the grid (fixed seed) when it is large
+# seed: 1
+retrack: samples+group_test                    # clips re-run: the samples' clips + the group test's (cam01c 01aa-01ah)
+run_pose3d: false                              # 4.2 (3D pose, ~3 min a clip): nothing downstream reads it yet, so off here
+keep_scratch: false                            # true: keep each variant's scratch site (about 2 GB each)

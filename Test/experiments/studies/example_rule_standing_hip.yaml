@@ -1,0 +1,13 @@
+# Example rule study: where should Standing's hip angle threshold sit? Rule settings are
+# <Behavior folder>.<condition feature>.<value | tolerance | role>, as in Behaviors/<Name>/rules.json.
+kind: rule
+camera: cam01c
+date: 2026-12-02
+review_batches: [2026-12-13_batch01]           # 9.0 review batches, answered and imported with 9.1
+confirm_batches: []                            # later batches, held out for the confirm stage
+tune_samples: [sitters_01ae_0000-0200]         # CVAT samples: posture per frame (and flickers, the tie-break)
+confirm_samples: []
+top_n: 3
+vary:
+  Standing.hip_angle_window.value: [130, 140, 150, 160]
+keep_scratch: false

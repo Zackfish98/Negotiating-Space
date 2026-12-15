@@ -54,5 +54,27 @@ Test/pose3d_test/checkpoint/
 # 4.2's 3D pose lifter: MotionBERT code (Apache-2.0, commit 705d3a9) and its lite checkpoint (64 MB)
 models/motionbert/
 
+# Experiment bench (Test/experiments/): scratch sites and per-variant results stay local; the leaderboard is committed
+Test/experiments/scratch/
+Test/experiments/results/*/*
+!Test/experiments/results/*/leaderboard.md
+
+# Asking Questions: footage-derived images stay local
+Asking Questions/notebooks/*/local/
+
 # camera_depth_distance: per-person positions (detections.parquet) stay local
 Asking Questions/camera_depth_distance/results/
+
+# reversible backups before big reruns (never committed)
+_backup_*/
+
+# Images of people stay local (footage frames, even with heads blurred)
+Asking Questions/notebooks/what_the_pipeline_keeps/*_before_after_*.gif
+Asking Questions/notebooks/what_the_pipeline_keeps/*_before_after_*.mp4
+Asking Questions/notebooks/what_the_pipeline_keeps/*_hue_explainer_*.png
+
+# Hero-map GIF frames: regenerated on every rebuild, the GIFs hold them
+Asking Questions/notebooks/behavioral_map_cam01c_vs_cam02c/frames/
+
+# Hand-made file backups
+*.bak_20*

@@ -22,6 +22,8 @@ so the scripts are not changed):
                   measure from now on; the group test stays as a regression check
       9.0 review batch (REVIEW_BATCH; footage needed for the clips, else checklist only) and
       9.2 CVAT samples (CVAT_SAMPLES; footage needed), on that camera's final tracking
+    then each study in EXPERIMENTS (Test/experiments/run_study.py, STAGE "both": scratch copies only; the
+    report points to each study's leaderboard.md)
 A clip that fails is logged and the next one runs; a later per-clip step skips the clips that failed before
 it. Camera steps (7.x) run when at least one clip got through 5.0; 9.0 / 9.2 only when 7.0-7.3 and 8.0
 succeeded tonight (never on stale tables). Never touches SITES_NEVER (nycbklynmetropolitan).
@@ -75,6 +77,8 @@ KEEP_AWAKE = True  # keep the Mac awake until the runner finishes (plugged in)
 START_AT_7 = True  # True: skip 4.0-5.1 (re-track, 4.2, features) and start each camera at 7.0, when tracks and
 #                    features from an earlier run are current (2026-12-13: re-run after the 7.1 fix)
 DRY_RUN = False  # True: plan, start-time estimates and counts only; runs no step, changes nothing
+EXPERIMENTS = []  # experiment studies to run after the normal steps (Test/experiments/studies/<name>.yaml), each with
+#                   STAGE "both"; they work on scratch copies and never change the live pipeline. [] = none
 REPORT_DIR = None  # None = Data/Sites/<SITE>/reports
 # ===========================================================================
 
@@ -94,6 +98,7 @@ STEPS = {
     "8.0": HERE / "8.0_build_report_tables.py",
     "9.0": HERE / "9.0_flags.py",
     "9.2": HERE / "9.2_cvat_samples.py",
+    "experiment": ROOT / "Test" / "experiments" / "run_study.py",
 }
 # runs one script in its own process: imports it (not as __main__), sets its SETTINGS, calls main()
 LAUNCHER = r"""
@@ -113,6 +118,7 @@ if r is not None:
 """
 
 RUNS = []  # one dict per step run
+EXPERIMENT_RESULTS = []  # (study, ok, leaderboard path)
 NOTES = []  # things to say in the report
 
 
@@ -290,8 +296,9 @@ GROUP_TEST_EARLIER = {  # person_ids per group in group tests 2 / 3 / 4 (checks/
     "g5": (2, 2, 2), "g6": (3, 3, 3), "g7": (2, 2, 2), "g8": (2, 2, 2)}
 
 
-def group_test(cfg):
-    """Markdown lines: person_ids per group now (one per group is the target)."""
+def group_test_table(cfg):
+    """(table: person_ids per group now, with the earlier tests, and a total row; detail lines). Also called by the
+    experiment bench (Test/experiments/) on a scratch cfg."""
     ref = pd.read_csv(cfg["checks_dir"] / GROUP_TEST_REF)
     day = pd.read_csv(_day_csv(cfg), usecols=["clip_id", "track_id", "person_id"])
     pm = {(c, int(t)): p for c, t, p in zip(day.clip_id, day.track_id, day.person_id)}
@@ -316,6 +323,12 @@ def group_test(cfg):
     t = pd.DataFrame(rows)
     tot = {"group": "**total**"} | {k: f"**{pd.to_numeric(t[k], errors='coerce').sum():.0f}**" for k in t.columns[1:]}
     t = pd.concat([t, pd.DataFrame([tot])], ignore_index=True)
+    return t, detail
+
+
+def group_test(cfg):
+    """Markdown lines: person_ids per group now (one per group is the target)."""
+    t, detail = group_test_table(cfg)
     return ["## Group test (cam01c, groups 1-8)", "",
             "person_ids per group of Zach's groups 1-8 (each is one person: 8 is perfect). Groups G9 and G10 are left "
             "out: they were built from pieces that already contained swaps, so they no longer measure anything.", "",
@@ -472,6 +485,12 @@ def write_report(log, out, before, after, mounted, crashed):
           "The CVAT hand count is the measure of tracking from now on (`Test/count_check/count_check.ipynb` on the "
           "9.2 samples): people counted by hand in sample frames against the pipeline's boxes. The group test above "
           "is kept only as a regression check on groups 1-8.", ""]
+    if EXPERIMENT_RESULTS:
+        L += ["## Experiments", ""]
+        for name, ok, r in EXPERIMENT_RESULTS:
+            L.append(f"- `{name}`: " + (f"leaderboard `{r}`" if ok and r else "**FAILED** (see Failures and the log); "
+                                        f"partial results in `Test/experiments/results/{name}/`"))
+        L.append("")
     L += ["## Footage drive", "", "mounted" if mounted else "**NOT mounted**: detection, review clips and CVAT samples skipped", ""]
     L += ["## Counts, wide open (8.0 instances.csv): before -> after", ""]
     if len(before) or len(after):
@@ -522,6 +541,12 @@ def main():
                 NOTES.append(f"{spec['camera']}: the runner hit an error and moved on to the next camera: {err}")
     except KeyboardInterrupt:
         crashed = "stopped by hand"
+    if EXPERIMENTS and not crashed:
+        for name in EXPERIMENTS:
+            # the bench checks that nothing live changed while it ran; this runner's own log is written meanwhile
+            ok, r = run_step(log, "experiment", None, {"STUDY": name, "STAGE": "both", "KEEP_AWAKE": False,
+                                                      "IGNORE_LIVE": [f"reports/overnight_{STAMP}.*"]})
+            EXPERIMENT_RESULTS.append((name, ok, r))
     after = counts(tables_csv)
     return write_report(log, out, before, after, mounted, crashed)
 

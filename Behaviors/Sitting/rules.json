@@ -1,59 +1,206 @@
 {
   "behavior": "sitting",
-  "version": 3,
+  "version": 4,
   "status": "draft",
   "created": "2026-11-15",
-  "updated": "2026-12-11",
+  "updated": "2026-12-14",
   "profile": "Obsidian Vault/BP) Sitting.md",
   "scope": "individual",
   "window_s": 5,
-  "episodes": {"merge_windows": true, "min_duration_s": 5, "max_duration_s": null, "output_duration": true},
+  "episodes": {
+    "merge_windows": true,
+    "min_duration_s": 5,
+    "max_duration_s": null,
+    "output_duration": true
+  },
   "conditions": [
-    {"feature": "hip_angle_window", "op": "between", "value": [30, 125], "tolerance": 10, "role": "required",
-     "basis": {"type": "words", "text": "hips compressed; 120/130 the limit; below 90 to 60 or 30 is a squat"},
-     "threshold_source": "deliberated", "threshold_note": "split 120-130 at 125; tolerance fades across 115-135 toward leaning",
-     "fallback": {"feature": "shoulder_height_ratio_local", "op": "<=", "value": 0.8, "tolerance": 0.05, "confidence_cap": 0.7,
-       "basis": {"type": "words", "text": "shoulders at a point significantly lower than someone who is standing; standing as a reference"},
-       "threshold_source": "deliberated",
-       "threshold_note": "seated shoulders ~0.65-0.7 of standing; fade lets stools and ledges fade out; cap 0.7 starting point, tuned in annotation"}},
-    {"feature": "episode_displacement", "op": "<=", "value": 0.6, "tolerance": 0.2, "role": "required",
-     "basis": {"type": "words", "text": "stationary trait; shifting is a matter of a couple of feet"},
-     "threshold_source": "deliberated", "threshold_note": "a couple of feet ~0.6 m from episode start; measured from body (hip midpoint), not box bottom"},
-    {"feature": "posture_duration", "op": ">=", "value": 5, "tolerance": 0, "role": "required",
-     "basis": {"type": "words", "text": "in position for at least 5 seconds; no cap"},
-     "threshold_source": "deliberated"},
-    {"feature": "folded_leg_count", "op": ">=", "value": 1, "tolerance": 0, "role": "supporting",
-     "basis": {"type": "words", "text": "at least one leg on ground with legs folding; two legs is more of an indication"},
-     "threshold_source": "deliberated", "threshold_note": "knee (hip-knee-ankle) < 130 deg counts as folded; 2 legs weighs more"},
-    {"feature": "posture_hold_ratio", "op": ">=", "value": 0.7, "tolerance": 0.1, "role": "supporting",
-     "basis": {"type": "words", "text": "remains in a sitting position for most of this shifting - a point of confidence"},
-     "threshold_source": "deliberated", "threshold_note": "most -> 70%"},
-    {"feature": "height_ratio_to_standing", "op": "<=", "value": 0.75, "tolerance": 0.05, "role": "supporting",
-     "basis": {"type": "words", "text": "change in height from before when legs can't be seen"},
-     "threshold_source": "deliberated", "threshold_note": "corrected for distance to camera; used mainly when legs are occluded"},
-    {"feature": "seat_context", "op": "==", "value": ["furniture", "improvised"], "tolerance": 0, "role": "supporting",
-     "basis": {"type": "words", "text": "body position is the rule; the object only comes to confirm"},
-     "threshold_source": "deliberated"},
-    {"feature": "initial_cue", "op": "==", "value": "sitting", "tolerance": 0, "role": "supporting",
-     "basis": {"type": "words", "text": "the first frame can be a sort of setting of the stage"},
-     "threshold_source": "deliberated", "threshold_note": "manual cue seeds the episode for people already seated"}
+    {
+      "feature": "hip_angle_window",
+      "op": "between",
+      "value": [
+        30,
+        125
+      ],
+      "tolerance": 10,
+      "role": "required",
+      "basis": {
+        "type": "words",
+        "text": "hips compressed; 120/130 the limit; below 90 to 60 or 30 is a squat"
+      },
+      "threshold_source": "deliberated",
+      "threshold_note": "split 120-130 at 125; tolerance fades across 115-135 toward leaning",
+      "fallback": {
+        "feature": "shoulder_height_ratio_local",
+        "op": "<=",
+        "value": 0.8,
+        "tolerance": 0.05,
+        "confidence_cap": 0.7,
+        "basis": {
+          "type": "words",
+          "text": "shoulders at a point significantly lower than someone who is standing; standing as a reference"
+        },
+        "threshold_source": "deliberated",
+        "threshold_note": "seated shoulders ~0.65-0.7 of standing; fade lets stools and ledges fade out; cap 0.7 starting point, tuned in annotation"
+      }
+    },
+    {
+      "feature": "episode_displacement",
+      "op": "<=",
+      "value": 0.8,
+      "tolerance": 0.2,
+      "role": "required",
+      "basis": {
+        "type": "words",
+        "text": "stationary trait; shifting is a matter of a couple of feet"
+      },
+      "threshold_source": "calibrated",
+      "threshold_note": "a couple of feet ~0.6 m from episode start; measured from body (hip midpoint), not box bottom; v4 (was 0.6): max distance from the episode start drifts with position jitter on long holds (batch01+batch03 review: real standers/sitters at 0.7-0.9 m). A steadier measure is the real fix. To test on the bench and the next review batch"
+    },
+    {
+      "feature": "posture_duration",
+      "op": ">=",
+      "value": 5,
+      "tolerance": 0,
+      "role": "required",
+      "basis": {
+        "type": "words",
+        "text": "in position for at least 5 seconds; no cap"
+      },
+      "threshold_source": "deliberated"
+    },
+    {
+      "feature": "folded_leg_count",
+      "op": ">=",
+      "value": 1,
+      "tolerance": 0,
+      "role": "supporting",
+      "basis": {
+        "type": "words",
+        "text": "at least one leg on ground with legs folding; two legs is more of an indication"
+      },
+      "threshold_source": "deliberated",
+      "threshold_note": "knee (hip-knee-ankle) < 130 deg counts as folded; 2 legs weighs more"
+    },
+    {
+      "feature": "posture_hold_ratio",
+      "op": ">=",
+      "value": 0.7,
+      "tolerance": 0.1,
+      "role": "supporting",
+      "basis": {
+        "type": "words",
+        "text": "remains in a sitting position for most of this shifting - a point of confidence"
+      },
+      "threshold_source": "deliberated",
+      "threshold_note": "most -> 70%"
+    },
+    {
+      "feature": "height_ratio_to_standing",
+      "op": "<=",
+      "value": 0.75,
+      "tolerance": 0.05,
+      "role": "supporting",
+      "basis": {
+        "type": "words",
+        "text": "change in height from before when legs can't be seen"
+      },
+      "threshold_source": "deliberated",
+      "threshold_note": "corrected for distance to camera; used mainly when legs are occluded"
+    },
+    {
+      "feature": "seat_context",
+      "op": "==",
+      "value": [
+        "furniture",
+        "improvised"
+      ],
+      "tolerance": 0,
+      "role": "supporting",
+      "basis": {
+        "type": "words",
+        "text": "body position is the rule; the object only comes to confirm"
+      },
+      "threshold_source": "deliberated"
+    },
+    {
+      "feature": "initial_cue",
+      "op": "==",
+      "value": "sitting",
+      "tolerance": 0,
+      "role": "supporting",
+      "basis": {
+        "type": "words",
+        "text": "the first frame can be a sort of setting of the stage"
+      },
+      "threshold_source": "deliberated",
+      "threshold_note": "manual cue seeds the episode for people already seated"
+    }
   ],
   "exclusions": [
-    {"feature": "mobility_device", "op": "==", "value": ["wheelchair", "bicycle", "scooter"],
-     "basis": {"type": "words", "text": "a wheelchair user will not count as sitting - they will just be stationary"}}
+    {
+      "feature": "mobility_device",
+      "op": "==",
+      "value": [
+        "wheelchair",
+        "bicycle",
+        "scooter"
+      ],
+      "basis": {
+        "type": "words",
+        "text": "a wheelchair user will not count as sitting - they will just be stationary"
+      }
+    }
   ],
   "confusions": [
-    {"looks_like": "leaning", "when": "episode_displacement <= 0.6 and hip_angle_window between 125 and 160", "action": "flag"},
-    {"looks_like": "biking_scooting", "when": "mobility_device in [bicycle, scooter]", "action": "flag"}
+    {
+      "looks_like": "leaning",
+      "when": "episode_displacement <= 0.6 and hip_angle_window between 125 and 160",
+      "action": "flag"
+    },
+    {
+      "looks_like": "biking_scooting",
+      "when": "mobility_device in [bicycle, scooter]",
+      "action": "flag"
+    }
   ],
   "flags": [
-    {"name": "squat_no_seat", "when": "sitting and seat_context == none", "note": "someone wants to sit but there is no infrastructure; review before images are removed"},
-    {"name": "ground_sitting", "when": "sitting and seat_context == ground", "note": "lawn as infrastructure; review before images are removed"},
-    {"name": "hidden_legs", "when": "sitting and visible_leg_count < 2", "note": "one or both legs not visible (hidden feet count); lower confidence; review"}
+    {
+      "name": "squat_no_seat",
+      "when": "sitting and seat_context == none",
+      "note": "someone wants to sit but there is no infrastructure; review before images are removed"
+    },
+    {
+      "name": "ground_sitting",
+      "when": "sitting and seat_context == ground",
+      "note": "lawn as infrastructure; review before images are removed"
+    },
+    {
+      "name": "hidden_legs",
+      "when": "sitting and visible_leg_count < 2",
+      "note": "one or both legs not visible (hidden feet count); lower confidence; review"
+    }
   ],
-  "outputs": ["posture_duration", "seat_context"],
-  "confidence": {"required_all": true, "supporting_weight": 0.5},
-  "needs_features": ["hip_angle_window", "episode_displacement", "posture_duration", "folded_leg_count", "posture_hold_ratio", "height_ratio_to_standing", "seat_context", "initial_cue", "mobility_device", "shoulder_height_ratio_local", "visible_leg_count"],
+  "outputs": [
+    "posture_duration",
+    "seat_context"
+  ],
+  "confidence": {
+    "required_all": true,
+    "supporting_weight": 0.5
+  },
+  "needs_features": [
+    "hip_angle_window",
+    "episode_displacement",
+    "posture_duration",
+    "folded_leg_count",
+    "posture_hold_ratio",
+    "height_ratio_to_standing",
+    "seat_context",
+    "initial_cue",
+    "mobility_device",
+    "shoulder_height_ratio_local",
+    "visible_leg_count"
+  ],
   "notes": [
     "flags, episodes and outputs are additions to the base schema (flags as in Traveling_Through)",
     "seat_context only separates furniture from unknown until a sit-able surfaces layer exists",

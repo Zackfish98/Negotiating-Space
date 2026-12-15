@@ -1,55 +1,178 @@
 {
   "behavior": "standing",
-  "version": 2,
+  "version": 4,
   "status": "draft",
   "created": "2026-11-15",
-  "updated": "2026-12-11",
+  "updated": "2026-12-14",
   "profile": "Obsidian Vault/BP) Standing.md",
   "scope": "individual",
   "window_s": 5,
-  "episodes": {"merge_windows": true, "min_duration_s": 5, "max_duration_s": null, "output_duration": true},
+  "episodes": {
+    "merge_windows": true,
+    "min_duration_s": 5,
+    "max_duration_s": null,
+    "output_duration": true
+  },
   "conditions": [
-    {"feature": "hip_angle_window", "op": ">=", "value": 130, "tolerance": 5, "role": "required",
-     "basis": {"type": "words", "text": "little hip compression if any; majority will be at 180"},
-     "threshold_source": "deliberated", "threshold_note": "starts just above Sitting's 125 edge; 160-180 clean, 130-160 hunched (flagged)",
-     "fallback": {"feature": "shoulder_height_ratio_local", "op": ">=", "value": 0.9, "tolerance": 0.05, "confidence_cap": 0.7,
-       "basis": {"type": "words", "text": "the same fallback as sitting: shoulders compared with upright people at that spot"},
-       "threshold_source": "deliberated",
-       "threshold_note": "mirrors height_ratio_to_standing >= 0.9; 0.8-0.9 left between Sitting and Standing; cap 0.7 as Sitting; tuned in annotation"}},
-    {"feature": "episode_displacement", "op": "<=", "value": 0.6, "tolerance": 0.2, "role": "required",
-     "basis": {"type": "words", "text": "the same rule for moving position as sitting"},
-     "threshold_source": "deliberated", "threshold_note": "a couple of feet from episode start; measured from body, not box"},
-    {"feature": "posture_duration", "op": ">=", "value": 5, "tolerance": 0, "role": "required",
-     "basis": {"type": "words", "text": "counted once identified for 5 seconds"},
-     "threshold_source": "deliberated"},
-    {"feature": "folded_leg_count", "op": "==", "value": 0, "tolerance": 0, "role": "supporting",
-     "basis": {"type": "observed", "text": "straight legs separate a hunch from a squat or sit; confirmed by Zach"},
-     "threshold_source": "deliberated"},
-    {"feature": "posture_hold_ratio", "op": ">=", "value": 0.7, "tolerance": 0.1, "role": "supporting",
-     "basis": {"type": "words", "text": "remains in position for most of the shifting (same as sitting)"},
-     "threshold_source": "deliberated"},
-    {"feature": "height_ratio_to_standing", "op": ">=", "value": 0.9, "tolerance": 0.05, "role": "supporting",
-     "basis": {"type": "observed", "text": "full height when legs are hidden; confirmed by Zach"},
-     "threshold_source": "deliberated"},
-    {"feature": "initial_cue", "op": "==", "value": "standing", "tolerance": 0, "role": "supporting",
-     "basis": {"type": "words", "text": "the first frame can be a sort of setting of the stage"},
-     "threshold_source": "deliberated"}
+    {
+      "feature": "hip_angle_window",
+      "op": ">=",
+      "value": 145,
+      "tolerance": 5,
+      "role": "required",
+      "basis": {
+        "type": "words",
+        "text": "little hip compression if any; majority will be at 180"
+      },
+      "threshold_source": "calibrated",
+      "threshold_note": "batch01 review: on cam01c sitters measure 128-144 deg, standers >= 145; fades 140-145. Was 130 (just above Sitting's 125 edge). Starting value, to test on the bench",
+      "fallback": {
+        "feature": "shoulder_height_ratio_local",
+        "op": ">=",
+        "value": 0.9,
+        "tolerance": 0.05,
+        "confidence_cap": 0.7,
+        "basis": {
+          "type": "words",
+          "text": "the same fallback as sitting: shoulders compared with upright people at that spot"
+        },
+        "threshold_source": "deliberated",
+        "threshold_note": "mirrors height_ratio_to_standing >= 0.9; 0.8-0.9 left between Sitting and Standing; cap 0.7 as Sitting; tuned in annotation"
+      }
+    },
+    {
+      "feature": "episode_displacement",
+      "op": "<=",
+      "value": 0.8,
+      "tolerance": 0.2,
+      "role": "required",
+      "basis": {
+        "type": "words",
+        "text": "the same rule for moving position as sitting"
+      },
+      "threshold_source": "calibrated",
+      "threshold_note": "a couple of feet from episode start; measured from body, not box; v4 (was 0.6): max distance from the episode start drifts with position jitter on long holds (batch01+batch03 review: real standers/sitters at 0.7-0.9 m). A steadier measure is the real fix. To test on the bench and the next review batch"
+    },
+    {
+      "feature": "posture_duration",
+      "op": ">=",
+      "value": 5,
+      "tolerance": 0,
+      "role": "required",
+      "basis": {
+        "type": "words",
+        "text": "counted once identified for 5 seconds"
+      },
+      "threshold_source": "deliberated"
+    },
+    {
+      "feature": "folded_leg_count",
+      "op": "==",
+      "value": 0,
+      "tolerance": 0,
+      "role": "supporting",
+      "basis": {
+        "type": "observed",
+        "text": "straight legs separate a hunch from a squat or sit; confirmed by Zach"
+      },
+      "threshold_source": "deliberated"
+    },
+    {
+      "feature": "posture_hold_ratio",
+      "op": ">=",
+      "value": 0.7,
+      "tolerance": 0.1,
+      "role": "supporting",
+      "basis": {
+        "type": "words",
+        "text": "remains in position for most of the shifting (same as sitting)"
+      },
+      "threshold_source": "deliberated"
+    },
+    {
+      "feature": "height_ratio_to_standing",
+      "op": ">=",
+      "value": 0.9,
+      "tolerance": 0.05,
+      "role": "supporting",
+      "basis": {
+        "type": "observed",
+        "text": "full height when legs are hidden; confirmed by Zach"
+      },
+      "threshold_source": "deliberated"
+    },
+    {
+      "feature": "initial_cue",
+      "op": "==",
+      "value": "standing",
+      "tolerance": 0,
+      "role": "supporting",
+      "basis": {
+        "type": "words",
+        "text": "the first frame can be a sort of setting of the stage"
+      },
+      "threshold_source": "deliberated"
+    }
   ],
   "exclusions": [
-    {"feature": "mobility_device", "op": "==", "value": ["wheelchair", "bicycle", "scooter"],
-     "basis": {"type": "words", "text": "a wheelchair user will just be stationary"}}
+    {
+      "feature": "mobility_device",
+      "op": "==",
+      "value": [
+        "wheelchair",
+        "bicycle",
+        "scooter"
+      ],
+      "basis": {
+        "type": "words",
+        "text": "a wheelchair user will just be stationary"
+      }
+    }
   ],
   "confusions": [
-    {"looks_like": "leaning", "when": "hip_angle_window between 130 and 160 and support_contact != none", "action": "flag"},
-    {"looks_like": "sitting", "when": "hip_angle_window < 125 and folded_leg_count == 0 and duration >= 5", "action": "flag"}
+    {
+      "looks_like": "leaning",
+      "when": "hip_angle_window between 145 and 160 and support_contact != none",
+      "action": "flag"
+    },
+    {
+      "looks_like": "sitting",
+      "when": "hip_angle_window < 125 and folded_leg_count == 0 and duration >= 5",
+      "action": "flag"
+    }
   ],
   "flags": [
-    {"name": "hunch", "when": "hip_angle_window between 130 and 160 and support_contact == none for >= 5 s", "note": "could be confused for someone looking at something; review"},
-    {"name": "hidden_legs", "when": "standing and visible_leg_count < 2", "note": "one or both legs not visible; lower confidence; review"}
+    {
+      "name": "hunch",
+      "when": "hip_angle_window between 145 and 160 and support_contact == none for >= 5 s",
+      "note": "could be confused for someone looking at something; review"
+    },
+    {
+      "name": "hidden_legs",
+      "when": "standing and visible_leg_count < 2",
+      "note": "one or both legs not visible; lower confidence; review"
+    }
   ],
-  "outputs": ["posture_duration"],
-  "confidence": {"required_all": true, "supporting_weight": 0.5},
-  "needs_features": ["hip_angle_window", "episode_displacement", "posture_duration", "folded_leg_count", "posture_hold_ratio", "height_ratio_to_standing", "initial_cue", "support_contact", "mobility_device", "shoulder_height_ratio_local", "visible_leg_count"],
+  "outputs": [
+    "posture_duration"
+  ],
+  "confidence": {
+    "required_all": true,
+    "supporting_weight": 0.5
+  },
+  "needs_features": [
+    "hip_angle_window",
+    "episode_displacement",
+    "posture_duration",
+    "folded_leg_count",
+    "posture_hold_ratio",
+    "height_ratio_to_standing",
+    "initial_cue",
+    "support_contact",
+    "mobility_device",
+    "shoulder_height_ratio_local",
+    "visible_leg_count"
+  ],
   "notes": [
     "flags, episodes and outputs are additions to the base schema (as in Sitting)",
     "until support_contact can see rails/walls/planters, every 130-160 case is flagged",

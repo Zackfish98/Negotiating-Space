@@ -169,3 +169,98 @@ def clip_person_frames(cfg, day, clip_id, columns=None, clocks=None):
     f["clock_s"] = (clocks[clip_id][2] + f["t_s"]).round(3)
     f["clock"] = [clock(t) for t in f["clock_s"]]
     return f, n_dropped
+
+
+# ---------------------------------------------------------------- gapped linking (7.0 LINK_MODE = "gapped")
+def _bhatt(p, q):
+    return float(np.sqrt(max(0.0, 1.0 - np.sum(np.sqrt(np.clip(p, 0, None) * np.clip(q, 0, None))))))
+
+
+def r_colour(ea, eb, limits, gap_s, long_gap_s):
+    """Colour distance and limit for one pair of track ends with R signatures ({"mask": h, "shoulder": h}):
+    mask/R when both ends have it, else shoulder/R, else none (-> no link). Stricter limits for gaps >= long_gap_s.
+    limits: {"mask": 0.34, "shoulder": 0.40, "mask_long": 0.31, "shoulder_long": ...}."""
+    long_ = gap_s >= long_gap_s
+    for kind in ("mask", "shoulder"):
+        if ea and eb and ea.get(kind) is not None and eb.get(kind) is not None:
+            return _bhatt(ea[kind], eb[kind]), limits[kind + ("_long" if long_ else "")], kind
+    return np.nan, np.nan, None
+
+
+def link_gapped(tracks_a, tracks_b, t_last_a, fps, gap_s, slack_m, max_speed, dist_per_m, edge_s, held_iou,
+                colour, iou_fn, still_only=False, still_ms=0.3):
+    """tracking_utils.link_chapters with a recording gap: the gap (gap_s, s) is added to the time between A's end and
+    B's start, so the reach is max_speed x (time between the trusted end points + gap_s) + slack_m; people with no
+    trusted point need box IoU >= held_iou. colour(a, b) -> (distance, limit, kind) decides each candidate ("when
+    unsure, don't join": no colour or over the limit = no link). One-to-one by colour + dist_per_m x distance
+    (Hungarian). gap_s = 0 with colour = 4.0's hue at STITCH_TAU reproduces link_chapters exactly.
+    still_only: only people whose ends are not moving (speed at the end < still_ms, from end_speed)."""
+    from scipy.optimize import linear_sum_assignment
+
+    cand = []
+    for i, a in enumerate(tracks_a):
+        if a["t1"] < t_last_a - edge_s:
+            continue
+        for k, b in enumerate(tracks_b):
+            if b["t0"] > edge_s:
+                continue
+            if still_only and not (a.get("end_speed", np.nan) < still_ms and b.get("start_speed", np.nan) < still_ms):
+                continue
+            gap = (t_last_a - a["t1"]) + b["t0"] + 1.0 / fps + gap_s
+            if a.get("pT1") is not None and b.get("pT0") is not None:
+                d = float(np.linalg.norm(b["pT0"] - a["pT1"]))
+                gap_t = (t_last_a - a["tT1"]) + b["tT0"] + 1.0 / fps + gap_s
+                if d > max_speed * gap_t + slack_m:
+                    continue
+                by = "reach"
+            else:
+                if iou_fn(np.asarray(a["box1"], float)[None], np.asarray(b["box0"], float)[None])[0, 0] < held_iou:
+                    continue
+                d, by = np.nan, "overlap"
+            hue, lim, kind = colour(a, b)
+            if not np.isfinite(hue) or hue > lim:
+                continue
+            cost = hue + (dist_per_m * d if np.isfinite(d) else 0.0)
+            cand.append((i, k, a["track_id"], b["track_id"], a["t1"], b["t0"], gap, d, hue, cost, by, lim, kind))
+    rows = []
+    if cand:
+        ia = {v: n for n, v in enumerate(sorted({c[0] for c in cand}))}
+        ib = {v: n for n, v in enumerate(sorted({c[1] for c in cand}))}
+        M = np.full((len(ia), len(ib)), 1e6)
+        info = {}
+        for c in cand:
+            if c[9] < M[ia[c[0]], ib[c[1]]]:
+                M[ia[c[0]], ib[c[1]]] = c[9]
+                info[(ia[c[0]], ib[c[1]])] = c
+        for x, y in zip(*linear_sum_assignment(M)):
+            if M[x, y] < 1e6:
+                c = info[(x, y)]
+                rows.append({"track_a": c[2], "track_b": c[3], "t_end_a": c[4], "t_start_b": c[5], "gap_s": c[6],
+                             "dist_m": c[7], "hue_distance": c[8], "cost": c[9], "by": c[10],
+                             "confidence": 1 - c[8] / c[11], "recording_gap_s": gap_s, "colour_limit": c[11],
+                             "signature": c[12]})
+    return pd.DataFrame(rows)
+
+
+def end_speeds(d, edge_s=2.0):
+    """{track_id: (start speed, end speed)} in m/s from trusted ground points (ankle / box, not held) over the first /
+    last edge_s; NaN when fewer than 2 points span at least edge_s / 2."""
+    ok = d["ground_x"].notna()
+    if "ground_source" in d:
+        ok &= d["ground_source"].isin(["ankle", "box"])
+    if "position_held" in d:
+        ok &= ~d["position_held"].fillna(False).astype(bool)
+    x = d[ok & (d["track_id"] >= 0)]
+    out = {}
+    for tid, g in x.groupby("track_id"):
+        g = g.sort_values("t_s")
+        t = g["t_s"].to_numpy()
+        P = g[["ground_x", "ground_y"]].to_numpy(float)
+
+        def sp(sel):
+            if sel.sum() < 2 or t[sel][-1] - t[sel][0] < edge_s / 2:
+                return np.nan
+            return float(np.linalg.norm(P[sel][-1] - P[sel][0]) / (t[sel][-1] - t[sel][0]))
+
+        out[int(tid)] = (sp(t <= t[0] + edge_s), sp(t >= t[-1] - edge_s))
+    return out

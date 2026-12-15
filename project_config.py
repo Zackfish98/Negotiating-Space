@@ -6,10 +6,15 @@ Scripts use it like this:
     sys.path.insert(0, str(ROOT))
     from project_config import load_config
     cfg = load_config(SITE, CAMERA)
+
+NS_SITE_DIR (environment variable, optional): replaces Data/Sites/<site> as site_dir, and every per-camera
+folder follows it. Only the experiment bench sets it (Test/experiments/run_study.py, scratch copies); unset,
+nothing changes.
 """
 from pathlib import Path
 import csv
 import json
+import os
 import yaml
 
 ROOT = Path(__file__).resolve().parent
@@ -21,6 +26,8 @@ def load_config(site, camera):
         raise SystemExit("load_config(site, camera): set SITE and CAMERA in the script's SETTINGS block")
     paths = yaml.safe_load(open(ROOT / "Data" / "Data_Config" / "paths.yaml"))
     site_dir = ROOT / "Data" / "Sites" / site
+    if os.environ.get("NS_SITE_DIR"):  # the experiment bench's scratch copy of the site (Test/experiments/)
+        site_dir = Path(os.environ["NS_SITE_DIR"])
     site_info = json.load(open(site_dir / "site.json"))
     cam_info = site_info.get("cameras", {}).get(camera, {})
 

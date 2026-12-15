@@ -90,7 +90,8 @@ PROCESS_FPS = 10  # frames analysed per second of footage (every round(clip_fps 
 #                   10: confirmed by ID scoring on the labelled clip (capture-settings test, C11)
 IMGSZ = None  # detector input size; None = native (1520p for the GoPro: keeps the farthest people)
 MODEL = "yolov8m-pose.pt"  # detector (downloads by name the first time)
-CONF = 0.20  # minimum detection confidence
+CONF = 0.20  # minimum detection confidence (0.15 = config C2 of the detection + stitching test, 2026-12-14:
+#              +2 points of recall, -4 of precision; set by the stage 3 run)
 HUE_STITCH = True  # GroundBased + Hue: re-join broken tracks by clothing hue, as in the capture-settings test
 STITCH_TAU = (
     0.20  # hue distance under which two track pieces are joined (tuned on WILDTRACK)
@@ -206,6 +207,9 @@ ESTIMATED_IN_STITCHING = True  # True: open / exit joins may use estimated point
 CHECK_EVERY_S = 30  # save a check image every N seconds of footage
 MIN_DURATION_S = 5  # skip clips shorter than this (false starts)
 KEEP_AWAKE = True  # True: keep the Mac from sleeping until this finishes (like `caffeinate`); keep it plugged in
+ENDS_FILE = False  # True: also write <clip_id>_ends.csv.gz, colour signatures (shoulder/R, mask/R) at each
+#                   track's first / last end for 7.0's linking (track_ends.py; needs the footage; runs yolov8m-seg
+#                   on one crop per end). False = today's outputs only
 ARCHIVE_PREVIOUS = False  # True: move the clip's previous outputs to detections/archive/ before writing (about
 #                           900 MB per camera per re-run); False: overwrite them (while debugging, 2026-12-12)
 # ===========================================================================
@@ -730,6 +734,14 @@ def process_clip(cfg, row, calib, study_area, obstructions, model, device):
         hue.to_csv(out_hue, index=False, compression="gzip")
     joins.to_csv(out_joins, index=False)
     possible.to_csv(out_possible, index=False)
+    if ENDS_FILE:  # per-track-end colour for 7.0's linking (off by default: today's outputs unchanged)
+        import track_ends
+
+        if path is not None and Path(path).exists() and len(df):
+            track_ends.write_ends(path, clip_id, df[list(dict.fromkeys(cols + ["track_id"]))], out_dir / f"{clip_id}_ends.csv.gz",
+                                 device=device)
+        else:
+            print("  [note] ENDS_FILE: no footage for this clip: no ends file")
 
     # ---- check images (re-read the chosen frames, draw with the final track ids) ----
     check_every = max(1, round(CHECK_EVERY_S * clip_fps))
