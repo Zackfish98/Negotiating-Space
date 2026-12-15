@@ -1,4 +1,4 @@
-8.0 build report tables: nycmancolumbuspark  (2026-12-14)
+8.0 build report tables: nycmancolumbuspark  (2026-12-15)
 
 One rule version per behavior.
 
@@ -15,71 +15,71 @@ Read (rows):
   nycmancolumbuspark_20261123_cam01a_sitting_v4_episodes.csv: 812
   nycmancolumbuspark_20261123_cam01a_standing_v4_episodes.csv: 607
   nycmancolumbuspark_20261123_cam01a_traveling_through_v2_routed_tracks.csv: 1987
-  nycmancolumbuspark_20261202_cam01c_behavior_switch_v2_switches.csv: 624
-  nycmancolumbuspark_20261202_cam01c_leaning_v1_episodes.csv: 1352
-  nycmancolumbuspark_20261202_cam01c_sitting_v4_episodes.csv: 858
-  nycmancolumbuspark_20261202_cam01c_standing_v4_episodes.csv: 1419
-  nycmancolumbuspark_20261202_cam01c_traveling_through_v2_routed_tracks.csv: 4920
-  nycmancolumbuspark_20261202_cam02c_behavior_switch_v2_switches.csv: 803
-  nycmancolumbuspark_20261202_cam02c_leaning_v1_episodes.csv: 507
-  nycmancolumbuspark_20261202_cam02c_sitting_v4_episodes.csv: 461
-  nycmancolumbuspark_20261202_cam02c_standing_v4_episodes.csv: 646
-  nycmancolumbuspark_20261202_cam02c_traveling_through_v2_routed_tracks.csv: 3519
-  day tables: 15192 person spans, 14983 people
+  nycmancolumbuspark_20261202_cam01c_behavior_switch_v2_switches.csv: 642
+  nycmancolumbuspark_20261202_cam01c_leaning_v1_episodes.csv: 1414
+  nycmancolumbuspark_20261202_cam01c_sitting_v4_episodes.csv: 892
+  nycmancolumbuspark_20261202_cam01c_standing_v4_episodes.csv: 1439
+  nycmancolumbuspark_20261202_cam01c_traveling_through_v2_routed_tracks.csv: 5196
+  nycmancolumbuspark_20261202_cam02c_behavior_switch_v2_switches.csv: 755
+  nycmancolumbuspark_20261202_cam02c_leaning_v1_episodes.csv: 493
+  nycmancolumbuspark_20261202_cam02c_sitting_v4_episodes.csv: 411
+  nycmancolumbuspark_20261202_cam02c_standing_v4_episodes.csv: 645
+  nycmancolumbuspark_20261202_cam02c_traveling_through_v2_routed_tracks.csv: 3548
+  day tables: 15492 person spans, 15287 people
   manifest: 156 clips (153 processed)
 
 Wrote (rows):
-  instances.csv: 21360
-  flags.csv: 102959
-  presence.csv: 15192
+  instances.csv: 21686
+  flags.csv: 104977
+  presence.csv: 15492
   coverage.csv: 156
-  paths.csv.gz: 182147 (11357 instances)
-  movement.csv.gz: 149603 (8351 people; 3.8 MB)
+  paths.csv.gz: 185385 (11663 instances)
+  movement.csv.gz: 150921 (8251 people; 3.8 MB)
 
 Movement per camera-day (one row per person per 1 s; people never placed on the ground have no rows):
   2026-11-19 cam01b: 10498 rows, 759 of 1321 people; no rows: 340 never placed on the ground (image_only), 222 counted but with no 5.0 position (5.0 keeps only frames inside the study area), 0 other; counted people with rows 759 of 981; 0.3 MB compressed
   2026-11-23 cam01a: 38258 rows, 1622 of 2954 people; no rows: 732 never placed on the ground (image_only), 600 counted but with no 5.0 position (5.0 keeps only frames inside the study area), 0 other; counted people with rows 1622 of 2222; 1.0 MB compressed
-  2026-12-02 cam01c: 86493 rows, 3284 of 6298 people; no rows: 2508 never placed on the ground (image_only), 506 counted but with no 5.0 position (5.0 keeps only frames inside the study area), 0 other; counted people with rows 3284 of 3790; 2.2 MB compressed
-  2026-12-02 cam02c: 14354 rows, 2686 of 4410 people; no rows: 1239 never placed on the ground (image_only), 485 counted but with no 5.0 position (5.0 keeps only frames inside the study area), 0 other; counted people with rows 2686 of 3171; 0.4 MB compressed
+  2026-12-02 cam01c: 88238 rows, 3292 of 6738 people; no rows: 2936 never placed on the ground (image_only), 510 counted but with no 5.0 position (5.0 keeps only frames inside the study area), 0 other; counted people with rows 3292 of 3802; 2.2 MB compressed
+  2026-12-02 cam02c: 13927 rows, 2578 of 4274 people; no rows: 1343 never placed on the ground (image_only), 353 counted but with no 5.0 position (5.0 keeps only frames inside the study area), 0 other; counted people with rows 2578 of 2931; 0.4 MB compressed
 
 Instances by behavior x status (counted / not counted / unknown):
-  behavior_switch    evaluated                  35  (35 / 0 / 0)
-  behavior_switch    too_short_to_measure     1817  (1817 / 0 / 0)
-  leaning            cannot_evaluate          1508  (1299 / 209 / 0)
+  behavior_switch    evaluated                  36  (36 / 0 / 0)
+  behavior_switch    too_short_to_measure     1786  (1786 / 0 / 0)
+  leaning            cannot_evaluate          1556  (1306 / 250 / 0)
   leaning            excluded                 1483  (1483 / 0 / 0)
-  sitting            below_min_duration        250  (250 / 0 / 0)
-  sitting            cannot_evaluate           111  (111 / 0 / 0)
-  sitting            evaluated                1850  (1850 / 0 / 0)
-  standing           below_min_duration        265  (265 / 0 / 0)
+  sitting            below_min_duration        237  (237 / 0 / 0)
+  sitting            cannot_evaluate           100  (100 / 0 / 0)
+  sitting            evaluated                1858  (1858 / 0 / 0)
+  standing           below_min_duration        272  (272 / 0 / 0)
   standing           cannot_evaluate            58  (58 / 0 / 0)
-  standing           evaluated                2625  (2625 / 0 / 0)
-  traveling_through  cannot_evaluate           974  (169 / 805 / 0)
-  traveling_through  evaluated                3776  (3776 / 0 / 0)
-  traveling_through  excluded                  170  (170 / 0 / 0)
-  traveling_through  too_short                6438  (4250 / 2188 / 0)
+  standing           evaluated                2637  (2637 / 0 / 0)
+  traveling_through  cannot_evaluate          1076  (157 / 919 / 0)
+  traveling_through  evaluated                3762  (3762 / 0 / 0)
+  traveling_through  excluded                  165  (165 / 0 / 0)
+  traveling_through  too_short                6660  (4186 / 2474 / 0)
 
-Censored (within 1 s of a coverage edge): start 3702, end 2978, outside coverage 0
+Censored (within 1 s of a coverage edge): start 3587, end 2920, outside coverage 0
 
 Flags and confusions by state (kind):
-  leaning            fallback_used    flag      check     fired 0  unknown 2991  not_fired 0
-  leaning            hidden_legs      flag      check     fired 0  unknown 0  not_fired 2991
-  leaning            sitting          confusion check     fired 149  unknown 318  not_fired 2524
-  leaning            standing         confusion check     fired 0  unknown 2991  not_fired 0
-  sitting            biking_scooting  confusion check     fired 0  unknown 2211  not_fired 0
-  sitting            ground_sitting   flag      finding   fired 0  unknown 1490  not_fired 721
-  sitting            hidden_legs      flag      check     fired 1035  unknown 0  not_fired 1176
-  sitting            leaning          confusion check     fired 127  unknown 19  not_fired 2065
-  sitting            squat_no_seat    flag      finding   fired 0  unknown 1490  not_fired 721
-  standing           hidden_legs      flag      check     fired 451  unknown 0  not_fired 2497
-  standing           hunch            flag      check     fired 0  unknown 652  not_fired 2296
-  standing           leaning          confusion check     fired 0  unknown 384  not_fired 2564
-  standing           sitting          confusion check     fired 0  unknown 4  not_fired 2944
-  traveling_through  interruption     flag      unsorted  fired 902  unknown 7403  not_fired 3053
-  traveling_through  partial_view     flag      quality   fired 4009  unknown 6438  not_fired 911
-  traveling_through  running          confusion check     fired 11  unknown 7403  not_fired 3944
-  traveling_through  seated_moving    flag      check     fired 39  unknown 7364  not_fired 3955
-  traveling_through  slow_pace        flag      finding   fired 3459  unknown 7403  not_fired 496
-  traveling_through  strolling        confusion check     fired 3239  unknown 7458  not_fired 661
+  leaning            fallback_used    flag      check     fired 0  unknown 3039  not_fired 0
+  leaning            hidden_legs      flag      check     fired 0  unknown 0  not_fired 3039
+  leaning            sitting          confusion check     fired 164  unknown 368  not_fired 2507
+  leaning            standing         confusion check     fired 0  unknown 3039  not_fired 0
+  sitting            biking_scooting  confusion check     fired 0  unknown 2195  not_fired 0
+  sitting            ground_sitting   flag      finding   fired 0  unknown 1479  not_fired 716
+  sitting            hidden_legs      flag      check     fired 1009  unknown 0  not_fired 1186
+  sitting            leaning          confusion check     fired 125  unknown 21  not_fired 2049
+  sitting            squat_no_seat    flag      finding   fired 0  unknown 1479  not_fired 716
+  standing           hidden_legs      flag      check     fired 446  unknown 0  not_fired 2521
+  standing           hunch            flag      check     fired 0  unknown 676  not_fired 2291
+  standing           leaning          confusion check     fired 0  unknown 391  not_fired 2576
+  standing           sitting          confusion check     fired 0  unknown 9  not_fired 2958
+  traveling_through  interruption     flag      unsorted  fired 904  unknown 7727  not_fired 3032
+  traveling_through  partial_view     flag      quality   fired 4110  unknown 6660  not_fired 893
+  traveling_through  running          confusion check     fired 10  unknown 7727  not_fired 3926
+  traveling_through  seated_moving    flag      check     fired 35  unknown 7684  not_fired 3944
+  traveling_through  slow_pace        flag      finding   fired 3450  unknown 7727  not_fired 486
+  traveling_through  strolling        confusion check     fired 3225  unknown 7781  not_fired 657
 
 Flag state 'unknown' also where 7.1 ran no expressions (status too_short).
 No kind in report_flag_kinds.csv (kept as unsorted): traveling_through/interruption
