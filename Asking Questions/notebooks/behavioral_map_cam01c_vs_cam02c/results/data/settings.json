@@ -1,0 +1,74 @@
+{
+ "SITE": "nycmancolumbuspark",
+ "CAMERAS": [
+  "cam01c",
+  "cam02c"
+ ],
+ "BASE_CAMERA": "cam01c",
+ "BEHAVIORS": [
+  "sitting",
+  "standing",
+  "traveling_through"
+ ],
+ "STATUSES": [
+  "evaluated"
+ ],
+ "MIN_CONFIDENCE": 0.5,
+ "COUNTED_ONLY": true,
+ "INCLUDE_IMAGE_ONLY": false,
+ "INCLUDE_CENSORED": true,
+ "RULE_VERSIONS": "latest",
+ "HEX_M": 1.0,
+ "WINDOW_MIN": 30,
+ "STEP_MIN": 2,
+ "THIN_SHARE": 0.5,
+ "USUAL_SHARE": {
+  "cam01c": 1.0,
+  "cam02c": 0.3325
+ },
+ "N_BLOCKS": 3,
+ "BLOCKS_OVERRIDE": null,
+ "DOT_S": 18,
+ "TIME_MATCH": "span",
+ "blocks": [
+  [
+   "13:36",
+   "13:56"
+  ],
+  [
+   "13:56",
+   "14:15"
+  ],
+  [
+   "14:15",
+   "14:35"
+  ]
+ ],
+ "span": {
+  "both_recorded": [
+   "13:35:33",
+   "14:35:21"
+  ],
+  "windows_from_to": [
+   "13:36:00",
+   "14:35:00"
+  ]
+ },
+ "morph_starts": [
+  "13:36:00",
+  "13:38:00",
+  "13:40:00",
+  "13:42:00",
+  "13:44:00",
+  "13:46:00",
+  "13:48:00",
+  "13:50:00",
+  "13:52:00",
+  "13:54:00",
+  "13:56:00",
+  "13:58:00",
+  "14:00:00",
+  "14:02:00",
+  "14:04:00"
+ ]
+}
